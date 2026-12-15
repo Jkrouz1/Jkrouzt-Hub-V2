@@ -3,7 +3,7 @@
 **Current version:** 2.24.5  
 **Project:** [Jkrouzt-Hub-V2](https://github.com/Jkrouz1/Jkrouzt-Hub-V2)
 
-Jkrouzt Hub V2 is a static, flexible Roblox client-side project. Its source modules and generated bundle are hosted in this repository; there is no community Discord server.
+Jkrouzt Hub V2 is a static, flexible Roblox client-side project, continuation of the Version 1. Its source modules and generated bundle are hosted in this repository; there is no community Discord server.
 
 ## Download and launch
 
