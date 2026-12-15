@@ -1,0 +1,33 @@
+PHASE 2.20.8 VALIDATION REPORT
+Target baseline: Jkrouzt Hub V2.23.4 Phase 2.20.7 WIP
+
+Implementation:
+- Shared local Grip controller with six built-in templates and bounded XYZ position/rotation editing.
+- Up to 12 persisted custom Grip templates.
+- Shared Admin toolgrip/resettool integration.
+- Cosmetic client-local orbit preview made from sanitized, anchored, non-interactive Handle clones (maximum six).
+
+Static validation:
+- Phase 2.20.8: 28/28 PASS
+- Phase 2.20.7 regression: 22/22 PASS
+- Phase 2.20.6 regression: 21/21 PASS
+- Phase 2.20.5 regression: 23/23 PASS
+- Phase 2.20.4 regression: 15/15 PASS
+- Phase 2.20.3 regression: 22/22 PASS
+- Combined: 131 PASS, 0 FAIL
+
+Build validation:
+- `bash build.sh`: PASS
+- `bash build.sh --check`: PASS (`Jkrouzt.bundle.luau` matches source tree)
+- Runtime version: 2.23.4
+
+Runtime validation:
+- `tests/phase_2_20_8_runtime.spec.luau`: 17 assertions authored, NOT RUN (no Luau CLI/runtime available).
+- Live Roblox/Studio UI, persistence, Tool Grip writes, local clone rendering, and cleanup: NOT TESTED.
+
+Safety boundaries:
+- Grip is a local presentation adjustment; it does not extend hit range or bypass server validation.
+- Orbit preview only moves local anchored visual clones; actual Tools are not moved, equipped, or activated.
+- No remote invocation, cooldown bypass, or anti-cheat bypass added.
+
+Status: WIP implementation complete; runtime verification pending; not a release.

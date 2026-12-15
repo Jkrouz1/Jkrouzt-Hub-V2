@@ -1,0 +1,32 @@
+Jkrouzt Hub V2 — Phase 2.20.2 Validation
+Target: V2.23.4 Admin/Texture/Game Icon RC1 + user-confirmed Phase 2.20.1 PC/Mobile integration
+
+Build:
+- bash build.sh: PASS
+- bash build.sh --check: PASS
+
+Static integration assertions (14): PASS
+- PC and Mobile Aimbot master controls remain independently registry-bound and OFF by default.
+- Floating command bar auto-prefix and cursor positioning are present.
+- Embedded Command Center auto-prefix is present.
+- Prompt-only input is ignored by both command interfaces.
+- Shared prefix normalization handles old and repeated punctuation prefixes.
+- Settings prefix field and live SetPrefix path are present.
+- Prefix is loaded from persisted settings at startup.
+- cmdbar command is registered and opens the floating command bar.
+- cmd route no longer shadows cmds/commands help aliases.
+- Built-in command count invariant is 100.
+- Phase 2.20.1 status report reflects the Mobile integration.
+
+Source preservation:
+- Existing PC Aimbot Start implementation is byte-identical to V2.23.4 baseline: PASS.
+- Core/AimEngine.luau and Core/AimDetect.luau are byte-identical to reference archive: PASS.
+
+Known limitations / tests not run:
+- No Luau CLI/parser is installed in this environment.
+- No live Roblox runtime or executor testing was performed.
+- Android touch UI and PC keyboard interaction require user-side verification.
+- Filesystem persistence requires runtime filesystem support; otherwise prefix is session-only.
+- Hooking capability is intentionally not added. Silent mode reports unavailable when hooks cannot be installed; Camera mode remains available.
+
+This is a WIP integration package, not a release.

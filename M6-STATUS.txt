@@ -1,0 +1,27 @@
+Jkrouzt Hub V2.23.4 — M6 Drop & Find Tools
+Status: SOURCE IMPLEMENTED; STATIC VALIDATION PASSED; ROBLOX RUNTIME PENDING
+
+Implemented:
+- Core/ToolDropFind.luau
+- Selected/all owned local drop requests, respecting Tool.CanBeDropped
+- Activate + drop selected/all
+- Bounded 20-Tool batches and 10-cycle drop/retrieve loops
+- Workspace Tool discovery through the shared bounded Tool Registry
+- Name, hierarchy path, distance, prompt, and retrieval classification
+- Locate and ProximityPrompt-only retrieval attempts
+- Local parent readback confirmation, never server-authority claims
+- UI controls and lifecycle cancellation/cleanup
+
+Validation:
+- M6 static: 32/32
+- Full static suite: 386/386 across 17 suites
+- bash build.sh: PASS
+- bash build.sh --check: PASS
+- deterministic bundle rebuild: PASS
+- Roblox Studio runtime spec: NOT RUN
+- Luau compiler/parser: NOT AVAILABLE
+
+Important:
+Drop is a local parent request, not a server-confirmed drop. Retrieval uses only enabled/in-range ProximityPrompt interaction and does not directly reparent found Tools. Local Backpack/Character readback is not independent server ownership confirmation.
+
+Runtime version remains 2.23.4. This remains WIP, not a production release.

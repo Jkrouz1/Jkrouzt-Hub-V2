@@ -1,0 +1,32 @@
+Jkrouzt Hub V2 — Phase 2.20.2 (IMPLEMENTED; RUNTIME VERIFICATION PENDING)
+
+Target baseline: V2.23.4 Admin/Texture/Game Icon RC1, with user-confirmed Phase 2.20.1 PC/Mobile integration retained.
+Scope: Admin command prefix automation, configurable prefix, command routing consistency.
+
+Implemented:
+- Floating F4 command bar inserts the active prefix when opened and positions the caret immediately after it.
+- Embedded Admin Command Center Run pane opens with the active prefix and places the caret after it on focus.
+- Both inputs restore the prefix after successful/failed command submission so the next command can be entered immediately.
+- Prompt-only input is treated as empty and does not submit a malformed empty command.
+- Prefix normalization is centralized in Admin/CommandEngine and shared by both input surfaces.
+- History restoration and autocomplete normalize against the current prefix; repeated leading punctuation is collapsed to one active prefix.
+- Prefix is configurable in Settings → General (1–3 punctuation characters), applied to the live engine and persisted under settings.admin.prefix.
+- Reset Settings restores the configured default prefix.
+- Added `;cmdbar` (using the configured prefix) to open the floating command bar.
+- Kept `;cmd` as the command-browser route; `cmds` and `commands` now reach their existing `help` aliases instead of being intercepted by the browser route.
+- Built-in Admin command count invariant updated from 99 to 100.
+
+Hooking limitation:
+- No executor Hooking capability or metamethod interception layer was added. AimEngine already reports when Silent mode cannot install hooks and explicitly states that Camera aim remains available. This limitation is retained rather than introducing a new hook subsystem.
+
+Validation:
+- `bash build.sh`: PASS
+- `bash build.sh --check`: PASS
+- 14 static integration assertions: PASS
+- PC Aimbot Start implementation byte-identical to V2.23.4 baseline: PASS
+- Core/AimEngine.luau and Core/AimDetect.luau byte-identical to the reference archive: PASS
+- ZIP integrity: pending packaging
+- Luau CLI parser/runtime: NOT RUN (CLI unavailable)
+- User-side Phase 2.20.1 PC/Mobile confirmation was received. Phase 2.20.2 command UI and prefix persistence have not yet been user-tested.
+
+Status: IMPLEMENTED; source build and static checks passed; runtime verification remains pending. This is a work-in-progress package, not a release.

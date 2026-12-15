@@ -1,0 +1,28 @@
+-- UI/UpcomingGamesData: upcoming catalog only; entries do not imply implemented game support.
+local Data = { Games = {
+    { Slug = "upcoming-barrys-prison", Title = "Barry's Prison", Status = "Upcoming" },
+    { Slug = "upcoming-escape-carnival-terror", Title = "Escape The Carnival of Terror Obby!", Status = "Upcoming" },
+    { Slug = "upcoming-great-school-breakout", Title = "Great School Breakout!", Status = "Upcoming" },
+    { Slug = "upcoming-spider", Title = "Spider", Status = "Upcoming" },
+    { Slug = "upcoming-insane-elevator", Title = "Insane Elevator", Status = "Upcoming" },
+    { Slug = "upcoming-infectious-smile", Title = "Infectious Smile", Status = "Upcoming" },
+    { Slug = "upcoming-naval-warfare", Title = "Naval Warfare", Status = "Upcoming" },
+    { Slug = "upcoming-ftap", Title = "FTaP", Status = "Upcoming" },
+    { Slug = "upcoming-banana-eats", Title = "Banana Eats", Status = "Upcoming" },
+    { Slug = "upcoming-ftf", Title = "FTF", Status = "Upcoming" },
+    { Slug = "upcoming-ninja-tycoon", Title = "Ninja Tycoon", Status = "Upcoming" },
+    { Slug = "upcoming-legends-of-speed", Title = "Legends of Speeds", Status = "Upcoming" },
+    { Slug = "upcoming-strongman-simulator", Title = "Strongman Simulator", Status = "Upcoming" },
+    { Slug = "upcoming-cheese-escape", Title = "Cheese Escape", Status = "Upcoming" },
+    { Slug = "upcoming-dont-press-the-button", Title = "Don't Press the Button", Status = "Upcoming" },
+    { Slug = "upcoming-elemental-powers-tycoon", Title = "Elemental Powers Tycoon", Status = "Upcoming" },
+    { Slug = "upcoming-the-floor-is-lava", Title = "The Floor is Lava", Status = "Upcoming" },
+    { Slug = "upcoming-anm-battlegrounds", Title = "Anm Battlegrounds", Status = "Upcoming" },
+    { Slug = "upcoming-zombie-attack", Title = "Zombie Attack", Status = "Upcoming" },
+    { Slug = "upcoming-dead-rails", Title = "Dead Rails", Status = "Upcoming" },
+    { Slug = "upcoming-ultra-power-tycoon", Title = "Ultra Power Tycoon", Status = "Upcoming" },
+    { Slug = "upcoming-lucky-blocks-battlegrounds", Title = "Lucky Blocks Battlegrounds", Status = "Upcoming" },
+    { Slug = "upcoming-hungry-pig", Title = "Hungry Pig", Status = "Upcoming" },
+    { Slug = "upcoming-camper-van", Title = "Camper Van", Status = "Upcoming" },
+} }
+return Data

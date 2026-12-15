@@ -1,0 +1,28 @@
+Jkrouzt Hub V2 — Phase 2.20.4 (SHARED REACH ARCHITECTURE IMPLEMENTED; RUNTIME VERIFICATION PENDING)
+
+Target baseline: V2.23.4 hardened WIP, retaining the user-confirmed Phase 2.20.1 and 2.20.2 integrations and the Phase 2.20.3 lifecycle hardening.
+Scope: use one shared Reach controller from both Admin commands and the Combat page; do not maintain separate implementations.
+
+Audit finding:
+- The inspected baseline did not contain a shared Admin Reach controller.
+- Existing Admin `reach` and `resetreach` commands only resized the equipped Tool Handle locally and explicitly stated that server hit validation was unchanged.
+- Phase 2.20.4 therefore consolidates that existing local visual/testing behavior. It does not claim to reproduce server-authoritative reach or an exploit-based hitbox/range bypass.
+
+Implemented:
+- Added Core/SharedReach.luau as the single source of truth for local equipped Tool Handle visual scaling and restoration.
+- Admin `reach` and `resetreach` now delegate to Core/SharedReach.
+- Admin `resettool` also restores handles tracked by the shared controller.
+- Added Features/Universal/SharedReach.luau in the Combat category, exposing visual scale, Apply, and Reset controls backed by the exact same controller.
+- Added the new feature to Games/Universal.luau; default state is OFF.
+- Scale is bounded to 1x–5x; repeated changes use the captured original size instead of compounding.
+- Controller only targets the equipped Tool's BasePart Handle. It does not edit character hitboxes, invoke remotes, or bypass server combat validation.
+
+Validation:
+- tests/phase_2_20_4_static.py: PASS (15 assertions).
+- bash build.sh: PASS.
+- bash build.sh --check: PASS.
+- Phase 2.20.3 lifecycle regression checks: PASS (22 assertions).
+- Roblox Studio/Luau runtime harness: added, not yet executed in this environment.
+- Live game behavior: not tested.
+
+Status: shared local visual controller and both frontends implemented. This is not a server-authoritative combat-range feature and is not a release. Runtime verification remains pending.

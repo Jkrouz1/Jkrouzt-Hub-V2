@@ -1,0 +1,28 @@
+Jkrouzt Hub V2 — Phase 2.20.4 Validation
+Target: V2.23.4 hardened WIP + confirmed Phases 2.20.1, 2.20.2 and 2.20.3
+
+Implementation:
+- Core/SharedReach is the only implementation used by Admin and Combat.
+- Admin reach/resetreach delegate to the shared controller.
+- Combat page provides a 1x–5x visual scale slider and Apply/Reset actions.
+- Admin resettool calls the shared ResetAll path.
+- Original Handle.Size is captured once; subsequent scaling derives from that baseline.
+- Local visual-only behavior is explicitly disclosed in UI and command descriptions.
+
+Build and static checks:
+- bash build.sh: PASS.
+- bash build.sh --check: PASS.
+- tests/phase_2_20_4_static.py: PASS (15 assertions).
+- tests/phase_2_20_3_static.py: PASS (22 regression assertions).
+
+Runtime checks:
+- tests/phase_2_20_4_runtime.spec.luau
+- Contains 11 assertions covering apply/reapply, range rejection, equipped Tool restoration, and ResetAll.
+- The harness requires Roblox Studio/Luau and has not yet been executed in this environment.
+
+Not claimed / not tested:
+- No server-side reach extension or hit validation change.
+- No exploit-based hitbox or combat-range bypass.
+- No live Roblox game, replication, or executor runtime test.
+
+Status: implementation ready for build/static verification; runtime verification pending. WIP only.

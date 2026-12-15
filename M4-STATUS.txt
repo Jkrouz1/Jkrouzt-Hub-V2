@@ -1,0 +1,35 @@
+Jkrouzt Hub V2.23.4 — Misc Tool Utilities M4
+Status: Source implementation complete; static regression and bundle validation pending; Roblox runtime verification pending.
+
+Implemented:
+- Replaced clone-based ToolOrbit preview with actual Tool-instance presentation. No Tool/Handle clones are created.
+- Added Tool Orbit, Following Trail, and Tool Pets motion modes using actual Handle CFrames.
+- Separate session-ID based Fun Tool selection checklist includes registry-discovered Backpack and Workspace Tools. Fun selections are cleared on each feature initialization to prevent stale ID reuse.
+- Supports direct-child Backpack Tools and direct-child Workspace Tools with a single BasePart Handle. Backpack Tools are temporarily reparented to Workspace during the effect and restored to the original Backpack on Stop when still available and not externally moved.
+- Equipped/Character Tools and multi-part Tool assemblies are explicitly rejected to avoid character-rig and assembly damage.
+- Captures/restores original Handle CFrame, Anchored, CanCollide, CanTouch, CanQuery, Massless, linear/angular velocity, and original Tool parent.
+- Bounded to six unique Tools; radius, speed, height, spacing, and following distance are clamped.
+- One active mode at a time. Start replaces the previous session through cleanup; Stop All disconnects listeners and restores all eligible instances.
+- Automatic cleanup on Tool ancestry/transfer changes, Humanoid death, character respawn, and feature Stop/Destroy.
+- No clones, new joints, arbitrary remotes, Tool destruction, or synthetic input.
+- Local client presentation only. Server/game scripts may override, reject, or undo client-side reparenting/physics/CFrame changes. No server replication or gameplay effect is claimed.
+
+Known limitations:
+- Only Tools directly parented to Workspace or the local Backpack are supported. Workspace Tools nested under folders are not eligible in this implementation.
+- Only single-BasePart Tool assemblies are supported. Multi-part Tools and equipped Tools are rejected.
+- Other-player mode is not exposed; the optional target-root argument is only a local presentation target and does not manipulate another player's inventory.
+- Stop cannot restore an instance that was destroyed or externally transferred; it reports that condition and does not overwrite the game's newer parent.
+- Roblox Studio client runtime spec has not been executed in this environment.
+
+Validation:
+- M1 static: 42/42.
+- M2 static: 25/25.
+- M3 static: 15/15.
+- M4 static: 22/22.
+- Patch 1–4 static: 55/55.
+- Phase 2.20.3–2.20.9 static suites: 167/167.
+- Total static assertions: 326/326.
+- Build and deterministic bundle check: passed; bundle SHA-256 recorded in M4-VALIDATION.md.
+- ZIP integrity and SHA-256: passed; see adjacent release checksum sidecar.
+- Runtime specifications are included but not executed; no Luau compiler or Roblox Studio runtime was available.
+- Runtime version remains 2.23.4. WIP only; not a production release.

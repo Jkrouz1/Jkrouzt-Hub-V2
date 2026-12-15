@@ -1,0 +1,41 @@
+Jkrouzt Hub V2 — Phase 2.20.7 (HIDDEN ENGINEERING SECTIONS AND VISIBILITY CONTROLS IMPLEMENTED; RUNTIME VERIFICATION PENDING)
+
+Target baseline: V2.23.4 Phase 2.20.6 Client Protection Diagnostics WIP. This source package retains Phase 2.20.1 through 2.20.6 integrations and validation reports.
+
+Scope:
+- Keep engineering and diagnostic navigation pages out of ordinary navigation by default.
+- Provide an explicit advanced-only visibility control in Settings > Tabs & Sections.
+- Preserve individual section visibility preferences when advanced mode is turned off.
+- Keep Home and Settings pinned as navigation/recovery destinations.
+
+Source audit:
+- Core/Navigation already owned section visibility, ordering, pinned destinations, and default-hidden categories.
+- The existing default-hidden pages were core.console, core.system, core.controls_lab, and core.controls.
+- The existing Settings > Tabs & Sections panel exposed visibility controls for all registered pages, including engineering pages, with no separate advanced-mode gate.
+- The actual built-in engineering/diagnostic pages in this source are Console, System diagnostics, Controls Lab, and Controls gallery. No separate navigation pages named Diagnosis, Runtime, or Developer Tools exist in the inspected source, so no fictional sections were added.
+
+Implemented:
+- Added Navigation.ADVANCED_ONLY as the centralized allowlist for the four existing engineering/diagnostic pages.
+- Added a persistent settings.nav.showAdvanced preference, default OFF, with boolean validation through Navigation.SetAdvancedMode.
+- Navigation.Build now enforces advanced-mode gating independently of each page's saved visibility preference.
+- With advanced mode OFF, engineering pages are hidden from navigation and omitted from the visible section-management list.
+- Settings > Tabs & Sections now has an explicit Advanced visibility controls ON/OFF action and an explanatory note.
+- With advanced mode ON, engineering pages appear under a dedicated ADVANCED / ENGINEERING SECTIONS heading and retain individual Show/Hide and ordering controls.
+- Turning advanced mode OFF hides those pages again without clearing individual visibility records; turning it back ON restores the prior choices.
+- Restore recommended visibility and order clears the advanced-mode preference and returns the recommended default-off state.
+- Home and Settings remain pinned and cannot be hidden.
+- All three UI styles continue to use the shared SettingsPanel and Navigation service; no renderer-specific visibility logic was added.
+
+Validation:
+- tests/phase_2_20_7_static.py: PASS (22 assertions).
+- Phase 2.20.6 static regression: PASS (21 assertions).
+- Phase 2.20.5 static regression: PASS (23 assertions).
+- Phase 2.20.4 static regression: PASS (15 assertions).
+- Phase 2.20.3 static regression: PASS (22 assertions).
+- Combined static assertions: 103 PASS.
+- bash build.sh: PASS; bundle regenerated from source.
+- bash build.sh --check: PASS; deterministic bundle matches source tree.
+- tests/phase_2_20_7_runtime.spec.luau: added with 29 assertions; NOT RUN because no Luau CLI/runtime is installed in this environment.
+- Live Roblox/Studio Settings UI and persistence behavior: NOT TESTED.
+
+Status: implementation and static integration complete; runtime verification pending. WIP only; not a release.

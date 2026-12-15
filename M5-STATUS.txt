@@ -1,0 +1,27 @@
+Jkrouzt Hub V2.23.4 — Misc Tool System M5
+Status: SOURCE IMPLEMENTATION COMPLETE / WIP
+
+Implemented:
+- Core/ToolVault.luau provides a temporary, session-only container for actual locally owned Tool instances.
+- Vault Folder is created under LocalPlayer and registered with Core/ToolRegistry as Location=Vault, Context=Stored.
+- Store one, selected, or all eligible Tools; only direct children of the local Backpack or current Character are eligible.
+- Total Vault records are bounded to 20; Vault initialization failures are surfaced to the UI and notification system; batch handling reports failures, duplicates, and over-capacity items. Destroyed or unparented records can be cleared without touching surviving Tools.
+- Original parent and original location are retained per Tool instance.
+- Restore one/all, remove-from-Vault (restore to Backpack), live status, and unavailable/destroyed detection are provided.
+- Unexpected external parent changes are not overwritten. A replaced Character is not used as an old restoration target; Backpack fallback is used.
+- Feature teardown attempts restoration. If any restoration fails or unknown children remain, the Vault Folder is preserved rather than destroyed.
+- Misc UI exposes store selected/all owned, Vault list, restore selected/all, non-destructive remove, and clear unavailable records.
+- Inventory summary includes Vault count.
+
+Limitations:
+- This is temporary local instance storage only; no DataStore, cross-game save, or persistence across rejoin/server reset.
+- Local reparenting may be overridden by server/game scripts. A client-side Vault does not guarantee authoritative ownership or persistence.
+- Workspace/other-player Tools, nested/foreign containers, and arbitrary remotes are not used for storage.
+- Roblox Studio runtime specification is included but has not been executed in this environment.
+
+Validation:
+- M5 static checks: 28/28 passed.
+- Full static regression suite: 354/354 assertions across 16 suites. Build, deterministic bundle check, archive integrity, and SHA-256 verification are recorded in M5-VALIDATION.md.
+- Luau parser/compiler and Roblox Studio runtime were unavailable; no runtime success is claimed.
+
+Runtime version remains 2.23.4. This is a WIP milestone, not a production release.

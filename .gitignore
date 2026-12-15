@@ -1,0 +1,11 @@
+# Local user state; may contain player identifiers or private preferences.
+settings.json
+settings.json.bak
+
+# Local development and operating system files.
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

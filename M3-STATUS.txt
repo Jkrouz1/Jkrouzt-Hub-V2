@@ -1,0 +1,22 @@
+Jkrouzt Hub V2.23.4 — Misc Tool Utilities M3
+Status: Source implementation complete; Roblox runtime verification pending.
+
+Implemented:
+- Ordered multi-Tool Grip template engine with Head Tower (4 steps), Long Stick (5 steps), and Floating Aura (8 steps).
+- Bounded template validation (20 steps), persistence-safe names (1–24 letters, numbers, or underscores), duplicate actual-instance rejection, and defensive config normalization through the shared GripController.
+- Recorder captures actual Tool instance IDs and source registry session token, plus the selected Tool name as display metadata only. Capture supports the Tool's current Grip or editor values.
+- Apply resolves exact IDs only when the registry session token matches. When IDs are from another session or unavailable, mapping uses the current selected Tool instance order; names are never used as identity keys.
+- Custom templates support save, apply, rename, delete, and duplicate, maximum 12.
+- Ordered steps serialize as string-keyed step_1..step_N records for compatibility with Core/Persistence sanitization.
+- Recording is canceled on feature stop/destroy.
+- UI documents the one-equipped-Tool and hand-relative Grip limitations.
+
+Important limitation:
+Tool.Grip is a transform relative to the character's hand. It cannot independently position multiple Tools around the character or create simultaneous world-space Head Tower / Long Stick / Floating Aura formations. The built-ins are per-Tool ordered Grip configurations. A normal Humanoid equips one Tool at a time.
+
+Validation:
+- M3 static assertions: pending final run.
+- M1, M2, Patch 1–4, and Phase 2.20.3–2.20.9 regression suites: pending final run.
+- Build and deterministic bundle check: pending final run.
+- Luau compiler/runtime and Roblox Studio: unavailable in this environment; runtime spec not executed.
+- Runtime version remains 2.23.4. WIP only; not a production release.

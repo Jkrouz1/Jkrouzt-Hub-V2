@@ -1,0 +1,55 @@
+JKROUZT HUB V2 — PHASE 2.20.9 INTEGRATION AND REGRESSION
+Status: INTEGRATION AUDIT COMPLETE; ROBLOX RUNTIME VERIFICATION PENDING
+Target baseline: V2.23.4 Phase 2.20.9 consolidated integration/regression WIP
+Product identity: Jkrouzt Hub V2 / runtime 2.23.4
+
+SCOPE
+- Audit the combined Phase 2.20.1–2.20.8 implementation without changing the roadmap order or replacing the V2.23.4 baseline.
+- Check shared-controller ownership, feature registration, lifecycle ordering, settings persistence boundaries, navigation gating, Admin integration, and build reproducibility.
+- Fix cross-phase conflicts discovered during integration.
+- Produce a consolidated WIP source archive, generated bundle, and combined runtime test entry point.
+
+INTEGRATION FINDING AND FIX
+- Found a restoration-order defect in Admin `resettool` when the same Tool Handle had been modified by both the legacy `toolhandle` command and the Phase 2.20.4 SharedReach controller.
+- SharedReach can capture its baseline after `toolhandle` has already resized the Handle. The old reset order restored the legacy baseline first, then overwrote it with SharedReach's intermediate baseline.
+- Fixed the order: reset SharedReach first, reset shared Grip, then restore the legacy Admin saved properties last. The original Admin Handle size now wins after a combined adjustment sequence.
+- Added a dedicated Phase 2.20.9 static regression assertion for this ordering.
+
+INTEGRATION AUDIT
+- Phase 2.20.1: PC and Mobile Aimbot modules remain independently registered and OFF by default; their settings namespaces remain separate.
+- Phase 2.20.2: prefix normalization remains shared by embedded and floating command inputs; `cmdbar` route remains distinct from help aliases.
+- Phase 2.20.3: UniverseLifecycle starts after settings persistence and before game pack registration; same-universe place transitions remain distinct; pending teleport metadata remains source-session validated; destination loader limitation remains explicit.
+- Phase 2.20.4: Admin and Combat surfaces delegate to the same bounded SharedReach visual controller; no server hit validation or character hitbox changes are claimed.
+- Phase 2.20.5: Tool Utilities continues to use the shared inventory core, standard Tool activation, bounded sequential intervals, and cancellation.
+- Phase 2.20.6: Game Risk Check remains user-initiated, read-only, capped at 500 log entries, and explicitly non-guaranteed.
+- Phase 2.20.7: engineering pages remain centrally gated behind Advanced visibility, which defaults OFF.
+- Phase 2.20.8: Admin and Tool Utilities share GripController; ToolOrbit remains capped, local, cosmetic, and non-interactive; module cleanup stops orbit and restores Grip.
+- All universal feature module paths referenced by Games/Universal.luau exist.
+- Phase 2.20.1–2.20.8 status and validation records are retained in the package.
+
+VALIDATION
+- Phase 2.20.3 static regression: 22/22 PASS.
+- Phase 2.20.4 static regression: 15/15 PASS.
+- Phase 2.20.5 static regression: 23/23 PASS.
+- Phase 2.20.6 static regression: 21/21 PASS.
+- Phase 2.20.7 static regression: 22/22 PASS.
+- Phase 2.20.8 static regression: 28/28 PASS.
+- Phase 2.20.9 cross-phase integration assertions: 34/34 PASS.
+- Combined static assertions executed in this phase: 165 PASS.
+- `bash build.sh`: PASS; bundle generated deterministically.
+- `bash build.sh --check`: PASS; generated bundle matches source tree.
+- ZIP integrity check: PASS.
+- Phase 2.20.9 runtime integration harness: 11 assertions added; NOT RUN because no Luau CLI/runtime is installed in this environment.
+- Earlier phase runtime harnesses remain NOT RUN unless separately executed in Roblox Studio by the user.
+- No live Roblox/Studio/executor session, teleport, Android touch interaction, or game-server behavior was tested.
+
+LIMITATIONS
+- This is a consolidated WIP package, not a release.
+- Static source assertions do not replace Luau parsing or live Roblox runtime verification.
+- Phase 2.20.3 still cannot auto-relaunch an executor-loaded script in a destination place through supported APIs; the destination loader or an owner-controlled in-experience bootstrap remains necessary.
+- SharedReach is a local visual Handle scaling feature, not a server-authoritative hit-range extension.
+- Grip changes are local Tool presentation adjustments; ToolOrbit is a local visual preview only.
+- Game Risk Check cannot inspect server-side enforcement, arbitrary client kick calls, or remote-to-local script causality.
+
+NEXT ACTION
+Run the supplied Phase 2.20.9 integration runtime test in Roblox Studio, then exercise the cross-phase sequence in an authorized test experience. Keep this WIP status until those checks are reported. Phase 2.20.9 closes the planned implementation roadmap, but it does not automatically certify the runtime or authorize a V2.23.4 release.

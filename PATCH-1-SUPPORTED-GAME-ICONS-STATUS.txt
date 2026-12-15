@@ -1,0 +1,15 @@
+JKROUZT HUB V2 — PATCH 1 CORRECTIVE CLARIFICATION
+Runtime: 2.23.4
+
+INTENDED BEHAVIOR
+- Every supported-game section/navigation entry uses the shared gamepad icon.
+- This applies to section/navigation icons, not the Home dashboard game thumbnail.
+- The Home dashboard uses the original Roblox GameIcon thumbnail from the current experience GameId, matching V2.1.8 Stable. It has no symbolic or gamepad overlay fallback.
+- Home keeps its own home icon. Feature-level icons remain semantic and unchanged (for example, Admin uses shield-check and Brookhaven house actions use home).
+
+SUPPORTED GAME SECTION MAPPINGS
+Brookhaven, MM2, The Intruder, Break In, Break In 2, Blocks n' Props, Build A Boat For Treasure, Escape Running Head, Hide and Seek Extreme, and SATKIA.
+
+MISC VISIBILITY
+- Misc is hidden by default through Navigation.DEFAULT_HIDDEN["core.misc"].
+- It remains user-recoverable in Settings > Tabs & Sections and is not advanced-mode-only.

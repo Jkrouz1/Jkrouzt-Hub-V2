@@ -1,0 +1,30 @@
+Phase 2.20.6 — Client Protection Diagnostics / Game Risk Check
+
+Static integration: PASS
+- 21/21 Phase 2.20.6 assertions.
+- 23/23 Phase 2.20.5 regression assertions.
+- 15/15 Phase 2.20.4 regression assertions.
+- 22/22 Phase 2.20.3 regression assertions.
+- Total: 81 static assertions passed.
+
+Build: PASS
+- `bash build.sh` completed and generated `Jkrouzt.bundle.luau`.
+- `bash build.sh --check` reported that the bundle matches the source tree.
+- Runtime version remains 2.23.4.
+
+Runtime test harness: NOT RUN
+- `tests/phase_2_20_6_runtime.spec.luau` contains 15 assertions for bounded log analysis, warning/error counting, heuristic classification, unavailable log history, non-clearance semantics, and visibility/privacy disclosures.
+- No `luau`, `luau-analyze`, `lua`, `luajit`, or `lune` executable was available in the build environment.
+
+Roblox runtime: NOT TESTED
+- No live Roblox Studio / executor session was available to verify LogService:GetLogHistory access, Settings rendering, Home quick action, or notification behavior.
+
+Safety and scope review
+- Game Risk Check is user-initiated and read-only.
+- It reads current GameId/PlaceId, module availability counts, Security Gateway mode, and up to 500 client log-history entries.
+- Keyword matches are weak signals and can be false positives. A clean scan is not a safety clearance.
+- It cannot observe LocalPlayer:Kick calls, prove RemoteEvent-to-LocalScript causality, inspect server anti-cheat, or know server kick/ban decisions.
+- The existing Security Gateway protects only source text fetched/compiled through Jkrouzt; it is not a sandbox.
+- No hooks, metamethod interception, kick suppression, anti-cheat bypass, remote invocation, server enforcement bypass, network telemetry, or report upload was added.
+
+Release status: WIP, not a release. Runtime verification remains outstanding.

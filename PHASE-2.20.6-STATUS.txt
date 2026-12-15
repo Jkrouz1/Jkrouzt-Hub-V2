@@ -1,0 +1,33 @@
+Jkrouzt Hub V2 — Phase 2.20.6 (CLIENT PROTECTION DIAGNOSTICS IMPLEMENTED; RUNTIME VERIFICATION PENDING)
+
+Target baseline: V2.23.4 Phase 2.20.5 Misc and Tool Utilities WIP, preserving Phase 2.20.1 through 2.20.5 integrations and their validation reports.
+Scope: provide a user-initiated, read-only Game Risk Check and client diagnostics. Do not claim prevention of local kick calls, remote-triggered local execution, server anti-cheat, or server moderation.
+
+Source audit:
+- Existing Core/Security/Gateway reviews source text that Jkrouzt itself fetches or compiles. It is not a sandbox and does not inspect every script in the experience.
+- Existing Core/Awareness and UI/AwarenessPanel already distinguish verified, heuristic, and unavailable observations.
+- Existing Console reads client LogService output when enabled; the new Game Risk Check obtains a bounded on-demand GetLogHistory snapshot instead of adding a permanent background listener.
+- Roblox client APIs do not provide a supported event for observing arbitrary LocalPlayer:Kick calls or proving that a RemoteEvent caused a LocalScript to execute. Server anti-cheat and moderation decisions are outside this client view.
+
+Implemented:
+- Added Core/ClientProtection with a pure bounded log analyzer and an on-demand Assess(jk) snapshot.
+- Reads GameId and PlaceId, Hub feature availability counts, Jkrouzt Security Gateway mode, and up to 500 existing LogService history entries.
+- Counts ordinary client warnings/errors and classifies kick-, ban-, anti-cheat-, and enforcement-related wording as weak keyword heuristics only.
+- Distinguishes caution, review-output, limited-visibility, and no-matching-signals results. Missing log access is never treated as clean; no-matching-signals explicitly is not a safety clearance.
+- Added UI/GameRiskPanel to Settings > Security with an explicit Run Game Risk Check button, visibility limitations, and source-gateway scope explanation.
+- Added a Home Dashboard Game Risk Check quick action near Open Console.
+- No background polling, network requests, report upload, hooks, function interception, remote invocation, kick suppression, anti-cheat bypass, or game-state mutation added.
+- Updated README.md and SECURITY.md with the new feature's scope and limitations.
+
+Validation:
+- tests/phase_2_20_6_static.py: PASS (21 assertions).
+- tests/phase_2_20_5_static.py: PASS (23 regression assertions).
+- tests/phase_2_20_4_static.py: PASS (15 regression assertions).
+- tests/phase_2_20_3_static.py: PASS (22 regression assertions).
+- Combined static assertions: 81 PASS.
+- bash build.sh: PASS; bundle generated.
+- bash build.sh --check: PASS; deterministic bundle matches source tree.
+- tests/phase_2_20_6_runtime.spec.luau: added with 15 assertions; NOT RUN because no Luau CLI/runtime is installed in this environment.
+- Live Roblox/Studio UI and LogService behavior: NOT TESTED.
+
+Status: implementation and static integration complete; runtime verification pending. WIP only; not a release.

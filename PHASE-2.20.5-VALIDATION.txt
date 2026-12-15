@@ -1,0 +1,32 @@
+Jkrouzt Hub V2 — Phase 2.20.5 Validation
+Target: V2.23.4 Phase 2.20.4 Shared Reach WIP
+
+Implemented:
+- Core/ToolUtilities and universal Misc feature registration.
+- Inventory enumeration from Backpack and Character.
+- Manual selected Tool equip and standard activation.
+- Confirmed best-effort bulk activation, capped at 20 Tool calls.
+- Sequential equip/activate with 100–5000 ms configurable spacing, cancellation, and previous-equipped Tool restoration.
+- Named Tool setup save/load, persistence-safe records, 20-name cap.
+- Explicit Roblox one-equipped-Tool limitation for Equip All.
+- No direct remote calls, cooldown bypass, or server-validation bypass.
+
+Automated checks:
+- tests/phase_2_20_5_static.py: PASS (23 assertions).
+- tests/phase_2_20_4_static.py: PASS (15 assertions).
+- tests/phase_2_20_3_static.py: PASS (22 assertions).
+- bash build.sh: PASS.
+- bash build.sh --check: PASS.
+
+Runtime test aid:
+- tests/phase_2_20_5_runtime.spec.luau
+- 13 assertions for inventory enumeration, lookup, equip, bulk activation, Equip All limitation, sequence interval, sequence cancellation, previous Tool restoration, and missing Tool handling.
+- Harness not executed: no Luau CLI/runtime available in this environment. Run in Roblox Studio with the repository structure as ModuleScripts.
+
+Limitations:
+- Roblox Humanoid equips one Tool at a time. Equip All cannot mean all Tools remain equipped simultaneously.
+- Tool:Activate on unequipped Tools may be ignored by Roblox/game logic; bulk activation is best-effort.
+- Successful API invocation does not guarantee a game action; Tool scripts, cooldowns, and server validation remain authoritative.
+- No live Roblox game, UI, replication, or executor test was performed.
+
+Status: WIP; implementation/static validation complete, runtime verification pending.

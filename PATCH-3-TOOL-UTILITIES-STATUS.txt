@@ -1,0 +1,39 @@
+JKROUZT HUB V2 — PATCH 3: TOOL UTILITIES MULTI-SELECT
+Runtime: 2.23.4
+Base: Phase 2.20.9 rollback working copy + Patches 1–2
+Status: IMPLEMENTED; STATIC VALIDATION PASSED; ROBLOX RUNTIME VERIFICATION PENDING
+
+CHANGES
+- Added a persistent multi-select Checklist for inventory Tools with built-in ALL/NONE controls.
+- Added RUN SELECTED SEQUENCE. It uses the existing bounded RunSequence flow, which equips each selected Tool before requesting Tool:Activate, then restores the previously equipped Tool when still available.
+- Added SAVE SELECTED alongside SAVE INVENTORY.
+- Loading a saved setup now updates both the active setup and the multi-select checklist.
+- Refresh rebuilds the live Checklist through its OnReady handle and SetItems method, prunes selections for missing Tools, and preserves valid selections.
+- Removed the Equip All button/notification handler and removed the one-equipped-Tool warning panel from the Tool Utilities UI.
+- The Core `ToolUtilities.EquipAll` guard remains for compatibility, but the Tool Utilities UI no longer calls it.
+- Kept the single Tool selector for individual equip and Grip editing; kept inventory-wide best-effort activation.
+- Selection state is initialized at `settings.tools.selectedTools`.
+
+VALIDATION
+- Patch 3 static assertions: 16/16 PASS.
+- Patch 1 static assertions: 6/6 PASS.
+- Patch 2 static assertions: 16/16 PASS.
+- Phase 2.20.3 static assertions: 22/22 PASS.
+- Phase 2.20.4 static assertions: 15/15 PASS.
+- Phase 2.20.5 static assertions: 23/23 PASS (updated to reflect the new Save Inventory / Save Selected labels).
+- Phase 2.20.6 static assertions: 21/21 PASS.
+- Phase 2.20.7 static assertions: 22/22 PASS.
+- Phase 2.20.8 static assertions: 28/28 PASS.
+- Phase 2.20.9 static assertions: 34/34 PASS.
+- Combined static assertions: 203/203 PASS.
+- `bash build.sh`: PASS.
+- `bash build.sh --check`: PASS; generated bundle matches source tree.
+
+NOT TESTED
+- Roblox Studio runtime test harness.
+- Actual executor UI rendering and inventory changes in live Roblox experiences.
+- Game-specific Tool scripts and server-side validation.
+
+SCOPE GUARANTEE
+- No Tool remote invocation, cooldown bypass, or server validation changes.
+- No changes to SharedReach, HitboxReach, Admin command bars, or game-pack feature logic.

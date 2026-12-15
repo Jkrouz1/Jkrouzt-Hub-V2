@@ -1,0 +1,81 @@
+Phase 3 - Step 7: Aimbot lifecycle static review and runtime test plan
+
+Static review scope:
+- Features/Universal/Aimbot.luau
+- Core/Lifecycle.luau (including its embedded reusable Scope)
+- Core/AimEngine.luau Start path and cleanup callbacks
+- Core/AimDetect.luau callback cleanup path
+
+Static findings:
+1. Feature Start creates a fresh AimEngine instance for the requested platform and throws if Engine:Start() returns false. This is important because an Engine whose run Scope has been cleaned is marked Stopped and is intentionally not restartable.
+2. Lifecycle:Stop calls the optional feature Stop hook, then always calls rec.Run:Cleanup(), even if the Stop hook errors. Aimbot currently has no explicit Stop hook; its run Scope cleanup is therefore the stop mechanism.
+3. Lifecycle:Start after Stop reuses the feature record's run Scope, but Aimbot's Start closure constructs a new Engine instance. This matches the Engine rule that a cleaned instance cannot be restarted.
+4. Engine:Start registers the platform engine in Jkrouzt.AimEngines. Scope cleanup removes that entry only if it still points to the same engine instance.
+5. Engine cleanup invalidates the runtime generation, marks the instance stopped, unbinds its render step, clears transient character/input/target state, and disables/clears the highlight.
+6. Input, Heartbeat, Stepped, and render-step setup failures call Scope:Cleanup() and return false. The feature wrapper converts that failure into a thrown Start error; Lifecycle:_fail then cleans both run and lifetime scopes and marks the feature Failed.
+7. The duplicate-platform guard refuses to start a second live engine for the same platform. PC and Mobile use separate registry keys.
+8. Hook callbacks are shared across the executor session. Step 8 adds explicit exclusive ownership: the first live engine owns the shared silent-hook slots and a second live platform is refused until the owner stops. Simultaneous PC and Mobile silent-hook processing is intentionally not supported.
+
+Runtime test matrix (manual, in a controlled test place):
+A. PC start -> stop -> start
+- Start PC once; verify one PC render binding and one set of input/Heartbeat/Stepped connections.
+- Stop PC; verify render binding is removed, AimEngines.PC is nil, GUI/highlight is cleaned, and no further PC callbacks act.
+- Start PC again; verify a fresh Engine instance starts cleanly with no duplicate bindings.
+
+B. Mobile start -> stop -> start
+- Repeat A for Mobile, checking the on-screen controls and their connections are removed and recreated exactly once.
+
+C. Repeated state commands
+- Start an already-started feature twice; second start should be idempotent.
+- Stop an already-stopped feature; it should remain stopped without errors.
+- Destroy after start and after stop; verify no remaining registry entry or run-scoped connection.
+
+D. Partial startup failures
+- In a test harness, force input binding to fail; verify Start returns false, the feature becomes Failed, and run/lifetime resources are cleaned.
+- Separately force render binding, Heartbeat connection, and Stepped connection failures; verify the same cleanup result for each.
+- Verify a subsequent Lifecycle Reset (where supported by the host flow) and fresh Start do not inherit stale engine state.
+
+E. Duplicate platform ownership
+- Attempt to start a second live PC engine while PC is already registered; verify it is refused and the original engine remains registered.
+- Repeat for Mobile.
+- Verify PC and Mobile can each start their non-hook camera-based path without colliding in the per-platform registry.
+
+F. Shared hook cleanup ordering (only if permitted in a controlled environment)
+- Install PC callback, then Mobile callback; stop PC first; verify the active Mobile callback remains installed.
+- Then stop Mobile; verify the shared callback slot is empty or falls back to a still-valid predecessor, never to an already-stopped handler.
+- Repeat with reverse start/stop order.
+- Test a hook-install failure and confirm no active orphan callback remains.
+- Explicitly record that simultaneous PC/Mobile silent handling is not validated by the current single-active-callback dispatch model.
+
+Pass criteria:
+- No duplicate render bindings or run-scoped connections after repeated start/stop.
+- No stale AimEngines registry entries.
+- No GUI/highlight/input state survives Stop.
+- A failed startup leaves no active engine and can be recovered through the normal lifecycle reset/restart flow.
+- Shared callback cleanup never reactivates an engine that has already stopped.
+
+Safety and validation boundaries:
+- Do not test against other players or live public games.
+- Do not treat static inspection as proof of runtime correctness.
+- This archive contains a test plan and static findings only; the runtime matrix has not been executed here.
+- No Luau compiler or Roblox/executor runtime was available in this environment.
+\nAdditional exclusive-hook checks (Step 8):\n- Start PC and install hooks; attempt Mobile hook setup and verify it is refused with an ownership explanation.\n- Stop PC; retry Mobile hook setup and verify it can acquire ownership.\n- Repeat with Mobile first, then PC.\n- Click Retry on the current owner and verify it does not register a duplicate callback.\n- Simulate an unowned callback slot and verify setup fails closed.\n
+
+G. Mouse hook partial-startup rollback (Phase 3 Step 9)
+- Arrange for the executor __namecall hook to succeed and the __index hook to fail.
+- Confirm InstallHooks reports failure and the UI does not present Mouse silent-hook setup as successful.
+- Confirm Namecall and Index shared callback slots are restored and their owner slots are released only if still owned by the failing engine.
+- Fix the underlying __index-hook issue and retry; confirm the same engine can claim the slots and complete setup.
+- Confirm a different live engine is not displaced during rollback.
+
+H. Same-engine callback retry predecessor semantics (Phase 3 Step 10)
+- Start the engine, install hooks, stop it, and start a fresh engine instance.
+- Exercise an explicit retry after a failed hook setup on the same engine instance.
+- Confirm a callback owned by the same engine is not captured as its own predecessor.
+- Confirm stopping the engine does not leave an active predecessor callback in the shared chain.
+- Confirm a distinct legitimate predecessor, if present, is preserved only when the current engine does not own the slot.
+
+I. Stopped-engine hook retry guard (Phase 4 Step 1)
+- Retain a reference to an engine, stop it, then call ForceInstallHooks; confirm it returns false and does not reset consent/heuristic state or claim shared callback slots.
+- Call Detect:InstallHooks directly with a stopped engine; confirm it returns false with the not-running reason before capability lookup.
+- Call both paths on a live engine; confirm normal consent and ownership checks still apply.

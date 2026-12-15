@@ -1,0 +1,11 @@
+JKROUZT HUB V2 — PATCH 2 CORRECTIVE CLARIFICATION
+Runtime: 2.23.4
+
+INTENDED BEHAVIOR
+- Full and lite command bars are hidden on every initial load.
+- No persistent mobile CMD launcher is created. This avoids covering the Roblox mobile jump-control area.
+- Execute `cmdbar` to open the full bar or `cmdbar2` to open the draggable lite bar.
+- The X button closes the active bar; it does not minimize it and does not reveal a launcher.
+- The separate minimize/restore controls retain their existing behavior.
+- Escape closes an open bar. F4 is not an alternate opener; activation is command-driven.
+- Both bars continue to share the same CommandBarModel, history, and Admin execution engine.

@@ -1,0 +1,26 @@
+Jkrouzt Hub V2.23.4 — Misc Tool Utilities M2
+Status: Source implementation complete; runtime verification pending.
+
+Implemented:
+- Per-instance original Grip baselines in weak-key storage; first baseline is retained across subsequent applications.
+- Bounded finite XYZ and RX/RY/RZ editor values.
+- Apply selected, persistent apply selected, apply selected multi-selection, and apply all owned Tool instances.
+- Restore original selected Grip and restore all adjusted live Tool instances.
+- Per-instance adjusted/persistent status and tracked-instance enumeration.
+- Built-ins: Classic, Forward, Side, Back, High, Low, Hat, Shoulder, ShoulderLeft, ShoulderRight.
+- Custom template save/select/apply/rename/delete, maximum 12, validated names and collision handling.
+- Existing `Grip.Apply`, `ApplyBuiltin`, `Reset`, and `ResetAll` call compatibility retained.
+
+Behavior boundaries:
+- Grip is a local Tool property/presentation change. It does not change Handle size, hit range, remotes, or server validation.
+- Hat/Shoulder are Grip arrangements, not real accessory attachment systems.
+- Persistent apply is scoped to the same live Tool instance; it is not saved across replacement, destruction, rejoin, or server reset.
+- Applying to all is limited to currently owned Tool instances, not arbitrary Workspace Tools.
+
+Validation:
+- M2 static assertions: 23/23 passed.
+- M1 static assertions: 42/42 passed.
+- Existing Patch 1–4 and Phase 2.20.3–2.20.9 static regression suites: passed.
+- `bash build.sh`: passed.
+- `bash build.sh --check`: passed.
+- Luau compiler/runtime: unavailable; runtime spec has not been executed.

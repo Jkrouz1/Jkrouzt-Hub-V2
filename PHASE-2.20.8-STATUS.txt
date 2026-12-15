@@ -1,0 +1,43 @@
+Jkrouzt Hub V2 — Phase 2.20.8 (GRIPPOS CUSTOMIZATION FOUNDATION IMPLEMENTED; RUNTIME VERIFICATION PENDING)
+
+Target baseline: V2.23.4 Phase 2.20.7 Hidden Engineering Sections WIP. This source package retains Phase 2.20.1 through 2.20.7 integrations and their validation records.
+
+Scope:
+- Establish one shared local Grip controller for Tool Utilities and Admin toolgrip/resettool commands.
+- Provide bounded Grip position and rotation editing, built-in templates, and saved custom templates.
+- Provide a cosmetic animated Tool orbit display without moving, equipping, activating, or modifying actual inventory Tools.
+
+Source audit:
+- Core/ToolUtilities and Features/Universal/ToolUtilities already provided inventory selection, standard Tool equip/activation, sequential activation, and saved Tool-name setups.
+- Admin/Commands/Expansion.luau had a direct local Tool.Grip assignment in toolgrip and a separate savedTool restoration table in resettool.
+- The baseline had no shared Grip controller or Tool orbit preview controller.
+- Core/Persistence sanitizes nested primitive settings, allowing named custom template records to persist within its depth and string limits.
+
+Implemented:
+- Added Core/GripController with a weak-key original-Grip baseline, bounded XYZ positions (-3 to 3 studs), bounded XYZ rotations (-180 to 180 degrees), six built-in templates (Classic, Forward, Side, Back, High, Low), apply/reset/reset-all, and config normalization.
+- Added up to 12 custom Grip templates saved under settings.tools.gripPresets. Template names are limited to 1–24 alphanumeric/underscore characters.
+- Expanded Misc > Tool Utilities with a collapsible Grip editor, built-in/custom template selector, load/apply/reset actions, and custom template save.
+- Admin toolgrip now delegates to the same GripController; resettool restores its shared Grip baseline in addition to existing Handle size and Shared Reach adjustments.
+- Added Core/ToolOrbit, which clones at most six Tool Handles, strips non-visual descendants, anchors them, disables collision/touch/query/shadows, and animates only those local preview clones around the local character using RenderStepped.
+- Orbit preview never equips, activates, resizes, or moves actual Tools. It is a cosmetic client-local display and is cleaned on stop, module stop, module destroy, or character-root loss.
+- Tool Utilities Stop/Destroy stops the orbit and restores temporary Grip changes. Settings remain preferences; feature enablement behavior is unchanged.
+
+Safety/behavior boundaries:
+- Grip changes are local Tool presentation adjustments only; they do not extend reach, alter hitboxes, invoke remotes, or bypass server validation.
+- Orbit clones are client-local, anchored, non-colliding, non-touching, non-queryable, and have non-visual descendants removed.
+- No cooldown bypass, input spoofing, or server-authoritative behavior was added.
+
+Validation:
+- Phase 2.20.8 static assertions: 28/28 PASS.
+- Phase 2.20.7 regression: 22/22 PASS.
+- Phase 2.20.6 regression: 21/21 PASS.
+- Phase 2.20.5 regression: 23/23 PASS.
+- Phase 2.20.4 regression: 15/15 PASS.
+- Phase 2.20.3 regression: 22/22 PASS.
+- Combined static assertions: 131 PASS.
+- bash build.sh: PASS; deterministic source bundle regenerated.
+- bash build.sh --check: PASS; generated bundle matches source tree.
+- tests/phase_2_20_8_runtime.spec.luau: added with 17 assertions; NOT RUN because no Luau CLI/runtime is installed in this environment.
+- Live Roblox/Studio Grip property behavior, persistence, visual orbit appearance, and cleanup: NOT TESTED.
+
+Status: implementation and static integration complete; runtime verification pending. WIP only; not a release.

@@ -1,0 +1,48 @@
+JKROUZT HUB V2.23.4 — MISC TOOL SYSTEM M1
+Status: SOURCE IMPLEMENTATION COMPLETE; ROBLOX RUNTIME VERIFICATION PENDING
+Baseline: Corrected Patches 1–4 WIP
+Runtime version: 2.23.4
+
+M1 SCOPE
+- Shared Tool Registry with instance identity and bounded discovery.
+- Equipment and Activation sequence engine.
+- Instance-aware Tool selection and live inventory summary.
+- Bounded loops, pause/resume, cancellation, previous-equipment restoration, and checkpoint input.
+
+IMPLEMENTED
+- Added Core/ToolRegistry.luau.
+- Added Core/ToolOperationEngine.luau.
+- Integrated both modules into Features/Universal/ToolUtilities.luau.
+- Registry identifies local Backpack, local Character, Workspace descendants, and explicitly registered temporary containers.
+- Registry assigns unique session IDs per actual Tool instance, so duplicate names remain distinct.
+- Registry observes relevant ChildAdded/ChildRemoved and Workspace DescendantAdded/DescendantRemoving events, handles character replacement, and exposes explicit Refresh and Subscribe APIs.
+- Workspace initial discovery is bounded to 2,500 visited nodes and depth 10 by default; it is event-driven between refreshes and is not scanned every frame.
+- Temporary containers can register through ToolRegistry:RegisterContainer; the actual vault container will be created in the later Vault milestone.
+- UI selection now uses session Tool IDs; legacy name-keyed selections are migrated once. Session IDs are cleared on later launches to avoid ID reuse selecting the wrong instance.
+- Existing saved Tool setups remain persistence-safe name records, capped by the existing 20-item limit; duplicate names are resolved to distinct current instances in order.
+- Added single equip, current unequip, selected sequential equip, Equip All sequentially, saved-setup equip, single activation, selected sequential activation, inventory activation sequence, saved-setup activation, and equip/activate/unequip sequences.
+- Added bounded loop equip, loop equip/unequip selected/all, loop activation selected/all, and loop activation with equip/unequip.
+- Added one shared operation engine with 20 Tool maximum, 10 cycle maximum, 8 actions per Tool maximum, 100–5,000 ms intervals, and a 180-second UI default operation time limit (engine hard cap 300 seconds).
+- Added pause, resume, cancellation, per-action status, missing-Tool handling, and optional previous-equipped Tool restoration.
+- Added a built-in key dropdown (E, F, Q, R, T, G, Z, X, C, V, B, Space, LeftShift, RightShift). PC input and the Mobile Continue button trigger the same logical checkpoint. Checkpoints have a finite timeout; no fake physical key injection is used.
+- Preserved the old Core/ToolUtilities APIs and the existing Grip/Orbit UI for later M2/M4 work.
+- The existing Orbit preview remains clone-based and explicitly labeled as the old preview mode; it has not been redesigned in M1.
+
+ROBLOX BEHAVIOR / LIMITATIONS
+- Humanoid:EquipTool normally equips one Tool at a time. Equip All therefore processes Tools sequentially; the last processed Tool remains equipped unless an operation requests unequipping or restoring the previous Tool.
+- Tool:Activate is requested only after the Tool is equipped by the new sequence engine. A successful local API call does not prove that the Tool's script, cooldown, remote handling, or server-side gameplay effect succeeded.
+- Workspace discovery is bounded. Tools outside the initial node/depth budget may be found later by explicit refresh or by descendant events after the registry starts.
+- A registered Vault location is supported by the Registry API, but no temporary vault container or reparenting behavior is implemented in M1; that is M5.
+- Local instance changes remain subject to server replication and game scripts. No arbitrary remotes, remote spoofing, cooldown bypasses, synthetic key injection, or server-validation bypasses were added.
+
+VALIDATION
+- M1 static contract checks: 42 assertions PASS.
+- Existing Phase 2.20.3–2.20.9 and Patches 1–4 static regression checks: PASS.
+- Combined static assertions: 262 PASS.
+- bash build.sh: PASS.
+- bash build.sh --check: PASS; deterministic bundle matches source tree.
+- ZIP integrity: PASS after packaging.
+- M1 runtime specification: 27 assertions added; NOT RUN (no Luau CLI/compiler or Roblox Studio runtime available here).
+- Live Roblox Studio, Android executor, mobile touch, server replication, and in-game Tool behavior: NOT TESTED.
+
+M1 closes the source implementation milestone only. It does not certify runtime behavior or production readiness. Continue with M2 only after reviewing this WIP and running the supplied runtime specification in an authorized test place.

@@ -1,0 +1,25 @@
+Jkrouzt Hub V2 — Phase 2.20.1 (USER-CONFIRMED; STATIC VALIDATION PASSED)
+
+Target baseline: V2.23.4 Admin/Texture/Game Icon RC1
+Scope: Independent PC and Mobile master activation controls; preserve existing PC targeting implementation.
+
+Implemented:
+- PC master Toggle is registry-bound to modules.Aimbot.enabled; DefaultState remains false.
+- Existing V2 PC Aimbot Start implementation is preserved byte-for-byte against baseline.
+- Mobile Aimbot is registered as a separate AimbotMobile feature with independent modules.AimbotMobile.enabled state and OFF-by-default behavior.
+- Mobile uses its own settings.aimbotMobile namespace.
+- Mobile reference dependencies Core/AimEngine and Core/AimDetect are included and registered through the V2 module loader.
+- PC and Mobile switches are independent and use the existing feature Registry/Lifecycle mechanism.
+
+Known limitation:
+- V2 does not expose a Hooking capability. Hook-dependent Silent mode is therefore not available in this integration. No executor hook layer was added. Camera mode remains the supported path.
+
+Validation:
+- ZIP integrity: PASS
+- bash build.sh: PASS
+- bash build.sh --check: PASS
+- PC Start implementation unchanged: re-verified byte-identical against the V2.23.4 baseline in this audit.
+- Luau CLI parser/runtime: NOT RUN (CLI unavailable)
+- User reported: "Confirmed work." Exact device/game test matrix was not recorded.
+
+Status: USER CONFIRMED FUNCTIONAL. Static build validation passed. This remains a work-in-progress package, not a release.

@@ -1,0 +1,38 @@
+Jkrouzt Hub V2 — Phase 2.20.3 Validation
+Target: V2.23.4 + confirmed Phase 2.20.1 PC/Mobile + Phase 2.20.2 Admin Prefix WIP
+
+Lifecycle hardening:
+- Pending teleport metadata is accepted only when source GameId and FromPlaceId match the previous session.
+- Pending target PlaceId must be a positive numeric ID.
+- Pending timestamps reject future values and expire after 180 seconds.
+- Runtime snapshot includes source identity and whether the pending target matches the observed current PlaceId.
+- Stale metadata from another universe/place is ignored.
+
+Build:
+- bash build.sh: PASS
+- bash build.sh --check: PASS
+
+Static integration assertions: 22 PASS
+- Bootstrap lifecycle ordering and existing game-pack selection.
+- GameId / PlaceId classification cases.
+- Teleport event observation and cleanup.
+- Persisted fallback and game-specific settings reset.
+- Pending metadata source/target validation and TTL.
+- No executor auto-queue or hook-based persistence mechanism.
+- Phase 2.20.2 Admin prefix route remains present.
+
+Runtime test harness:
+- tests/phase_2_20_3_runtime.spec.luau contains 13 deterministic assertions for session classification and pending-teleport validation.
+- Harness is provided for Roblox Studio / Luau execution; it was NOT run in this environment.
+
+Not run:
+- Luau CLI/parser/runtime (CLI unavailable).
+- Live Roblox same-universe teleport.
+- Live cross-universe teleport.
+- Executor shared-environment survival and filesystem persistence behavior.
+- Automatic destination loader execution (not provided; destination loader must be started by the experience's supported bootstrap or user).
+
+Important limitation:
+- This executor-loaded hub cannot guarantee automatic execution in a destination place. The lifecycle manager classifies the destination when the loader is started there; it does not inject or queue itself across places.
+
+Status: Lifecycle classification and stale-transition hardening implemented; runtime and live teleport verification pending. WIP package, not a release.

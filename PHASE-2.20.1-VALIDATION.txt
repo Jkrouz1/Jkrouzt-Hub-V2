@@ -1,0 +1,38 @@
+JKROUZT HUB V2 — PHASE 2.20.1 VALIDATION
+Status: WIP integration; not a release
+Baseline: V2.23.4 Admin / Texture / Game Icon RC1
+Reference: Claude archive Jkrouzt-Hub-V3_0_0-RC1 (reference source only)
+
+IMPLEMENTED
+- PC: retained the accepted Phase 2.20.1 PC master toggle from the PC-WIP source. The existing PC Start implementation is unchanged from the V2.23.4 baseline.
+- Mobile: added Features/Universal/AimbotMobile.luau, registering only AimbotMobile.
+- Mobile master toggle is the first control in its feature UI and is registry-bound to modules.AimbotMobile.enabled.
+- Both feature definitions have DefaultState=false. PC and Mobile use independent registry keys.
+- Mobile uses settings.aimbotMobile and retains the reference default activation mode Toggle, on-screen AIM button, and DASH button.
+- Imported Core/AimEngine.luau and Core/AimDetect.luau are byte-for-byte copies of the reference archive files.
+- Games/Universal.luau registers AimbotMobile immediately after the existing Aimbot module.
+
+STATIC CHECKS
+PASS: Core/AimEngine.luau matches reference SHA256.
+PASS: Core/AimDetect.luau matches reference SHA256.
+PASS: PC Aimbot source unchanged from the accepted PC-WIP archive.
+PASS: PC Aimbot Start implementation unchanged from V2.23.4 baseline.
+PASS: Mobile-only module registration and OFF-by-default master switch.
+PASS: Universal pack registers PC before Mobile.
+PASS: generated bundle includes AimbotMobile, AimEngine, and AimDetect.
+PASS: independent Mobile settings namespace and Toggle activation default.
+PASS: bash build.sh.
+PASS: bash build.sh --check.
+PASS: ZIP integrity check.
+
+KNOWN LIMITATION
+The V2 capability registry has no Hooking capability. The imported reference engine's optional hook-dependent Silent mode cannot install hooks in this V2 integration and will report unavailable. This phase does not add Hooking capability or modify the imported engine/detector. Camera mode and Mobile UI activation are the intended available path under this integration.
+
+NOT TESTED
+- Native Luau parser/compiler validation (no Luau compiler available in this environment).
+- Live Roblox client or executor execution.
+- Actual touch input and UI layout on Android devices.
+- Runtime behavior against the target experience/server.
+
+NEXT
+Phase 2.20.1 is ready for user-side runtime verification. Do not mark the phase complete/released until Mobile UI, PC UI, on/off transitions, and cleanup are verified in the authorized test experience.

@@ -1,0 +1,35 @@
+JKROUZT HUB V2 — PHASE 2.20.9 VALIDATION
+Target: V2.23.4 Phase 2.20.8 GripPos Customization WIP
+Result: STATIC INTEGRATION PASS; RUNTIME VERIFICATION PENDING
+
+CROSS-PHASE ASSERTIONS
+- Phase 2.20.9 integration script: 34/34 PASS.
+- Phase 2.20.3 lifecycle regression: 22/22 PASS.
+- Phase 2.20.4 SharedReach regression: 15/15 PASS.
+- Phase 2.20.5 Tool Utilities regression: 23/23 PASS.
+- Phase 2.20.6 Client Protection regression: 21/21 PASS.
+- Phase 2.20.7 Navigation regression: 22/22 PASS.
+- Phase 2.20.8 GripPos/Orbit regression: 28/28 PASS.
+- Total static assertions executed: 165 PASS; 0 FAIL.
+
+PHASE 2.20.9 REGRESSION DEFECT
+- Previous resettool order could restore SharedReach's intermediate Handle-size baseline after the legacy Admin baseline, leaving a resized Handle.
+- Corrected resettool order and added a static regression assertion verifying SharedReach reset precedes legacy savedTool restoration.
+
+BUILD
+- `bash build.sh`: PASS.
+- `bash build.sh --check`: PASS.
+- Generated bundle size: 1,825,185 bytes.
+- Generated bundle SHA256: e43980b52d36f5354066000322fe38c359d88979c5a2322851e1a1b45b74124e.
+- Source ZIP integrity: PASS (verified after archive creation).
+
+RUNTIME
+- `tests/phase_2_20_9_runtime.spec.luau`: 11 assertions included; NOT RUN.
+- No Luau CLI/compiler/runtime found in the build environment.
+- No Roblox Studio or live executor test performed.
+- Existing Phase 2.20.3–2.20.8 runtime harnesses are retained and also remain user-side verification tasks.
+
+SCOPE NOTES
+- Phase 2.20.1 and 2.20.2 source/validation reports are retained and their key invariants are included in the Phase 2.20.9 cross-phase static audit.
+- No source behavior was represented as live-tested.
+- This package remains WIP and is not a release candidate.

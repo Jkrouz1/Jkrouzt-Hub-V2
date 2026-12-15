@@ -1,0 +1,40 @@
+Jkrouzt Hub V2.24.5 — M7 + Stable Aimbot Integration
+Status: SOURCE COMPLETE / STATIC AND BUILD VALIDATION PASSED / ROBLOX RUNTIME PENDING
+
+M1 Shared Tool Registry + Equipment/Activation: implemented
+M2 Individual Grip Customization: implemented
+M3 Multi-Tool Grip Templates + Recorder: implemented
+M4 Fun Tool Works: implemented
+M5 Temporary Tool Vault: implemented
+M6 Drop & Find Tools: implemented
+M7 Integration + Block Tool Mesh Removal: implemented
+
+Aimbot integration:
+- Stable V5.1.0 Core/AimEngine and Core/AimDetect integrated.
+- Stable V5.1.0 Core/EntityTracker integrated for entity target tracking.
+- PC and Mobile definitions are consolidated in Features/Universal/Aimbot.luau.
+- M7 registry-bound PC Aimbot and Mobile Aimbot master switches are retained as separate controls.
+- Both platform modules remain OFF by default and use independent settings namespaces.
+- Hook installation requires explicit session consent and, when indicated by the compatibility heuristic, a separate acknowledgement.
+- The previous duplicate AimbotMobile source registration was removed; the public feature name remains AimbotMobile.
+
+Block Tool behavior:
+- Based on Infinite Yield's `blocktool` source command.
+- Removes descendant SpecialMesh instances only.
+- Supports selected locally owned Tools and equipped Character Tools.
+- Destructive for live instance; no built-in undo.
+- Does not remove MeshPart geometry or other mesh-related classes.
+- Client-local; server replication is not guaranteed.
+
+Validation:
+- Existing M1-M7, navigation, Home artwork, supported-game icon, Misc visibility, and phase regression static suites passed.
+- Aimbot lifecycle regression tests: 12/12 passed.
+- Aimbot/M7 integration tests: 6/6 passed.
+- Cross-phase integration assertions: 35/35 passed.
+- `bash build.sh` passed.
+- `bash build.sh --check` passed with deterministic bundle output.
+- ZIP integrity and SHA-256 verified in the release sidecar.
+- Roblox Studio / executor runtime specifications are included but NOT executed.
+
+Release classification: source-complete integration package; runtime verification pending.
+Runtime version: 2.24.5

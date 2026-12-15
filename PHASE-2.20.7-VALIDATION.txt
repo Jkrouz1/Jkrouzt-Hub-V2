@@ -1,0 +1,30 @@
+PHASE 2.20.7 VALIDATION REPORT
+
+Target: Jkrouzt Hub V2.23.4
+Feature: hidden engineering sections and advanced-only visibility controls
+
+Static validation
+- Phase 2.20.7: 22/22 PASS
+- Phase 2.20.6 regression: 21/21 PASS
+- Phase 2.20.5 regression: 23/23 PASS
+- Phase 2.20.4 regression: 15/15 PASS
+- Phase 2.20.3 regression: 22/22 PASS
+- Total: 103/103 PASS
+
+Build validation
+- bash build.sh: PASS
+- bash build.sh --check: PASS
+- Bundle is generated from the source tree and matches the deterministic build.
+
+Runtime test harness
+- tests/phase_2_20_7_runtime.spec.luau
+- 29 assertions covering default-off state, advanced-only classification, pinned navigation, advanced gating, explicit visibility, preference preservation across advanced-mode toggles, invalid input rejection, and restore defaults.
+- NOT RUN: no Luau CLI/runtime is installed in the build environment.
+
+Not tested
+- Roblox Studio runtime behavior.
+- Live persistence file write/read behavior.
+- Navigation renderer behavior on PC/mobile devices.
+
+Interpretation
+Static source assertions and deterministic build passed. This does not establish that the Roblox UI or persistence behaves correctly at runtime. Phase remains WIP pending Studio/runtime verification.

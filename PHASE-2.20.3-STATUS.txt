@@ -1,0 +1,32 @@
+Jkrouzt Hub V2 — Phase 2.20.3 (LIFECYCLE FOUNDATION IMPLEMENTED; DESTINATION CONTINUATION LIMITED)
+
+Target baseline: V2.23.4 Admin/Texture/Game Icon RC1, retaining user-confirmed Phase 2.20.1 PC/Mobile integration and Phase 2.20.2 Admin prefix work.
+Scope: distinguish universe/place sessions, observe teleport transitions, keep initialization tied to the current universe pack, and prevent stale game-specific state from being treated as portable.
+
+Implemented:
+- Added Core/UniverseLifecycle.luau and initialized it after settings restore but before game-pack registration.
+- Captures GameId (universe), PlaceId (place), and JobId (session) independently.
+- Classifies FirstSession, SamePlaceReexecution, SameUniversePlaceTransition, DifferentUniverse, and Unknown.
+- Observes LocalPlayer.OnTeleport and TeleportService.TeleportInitFailed when available.
+- Records pending teleport target/state in the shared environment and exposes a runtime session snapshot.
+- Persists the previous GameId/PlaceId identity under settings.lifecycle.lastSession as a fallback when executor shared state does not survive; this requires the existing filesystem persistence capability.
+- Registers event cleanup with the existing Lifecycle Scope and Runtime shutdown hook.
+- Existing Bootstrap game-pack selection remains keyed by GameId; place-specific packs may continue to inspect PlaceId.
+- On a different-universe transition, known game-specific settings namespaces (babft, breakin, breakin2, brookhaven, satkia) are cleared while universal preferences remain. Feature enabled flags are session state and are not persisted by Core/Persistence.
+- No executor queue-on-teleport, auto-execution, or hook-based persistence mechanism was added.
+
+Platform limitation:
+- The hub cannot guarantee that its loader will execute automatically in a destination place. Roblox place transitions recreate the client DataModel, and this executor-loaded product has no supported in-product API to inject/relaunch itself in the destination. The loader must be run in the destination unless the experience owner supplies a supported Roblox client bootstrap for their own experience.
+- This phase detects/classifies the next session when the loader runs again; it does not claim seamless automatic continuation.
+
+Validation:
+- bash build.sh: PASS
+- bash build.sh --check: PASS
+- Static lifecycle integration assertions: PASS (22 checks)
+- Luau CLI parser/runtime: NOT RUN (CLI unavailable)
+- Live Roblox teleport tests: NOT RUN
+
+Status: LIFECYCLE FOUNDATION IMPLEMENTED; AUTOMATIC DESTINATION EXECUTION IS NOT PROVIDED. WIP package, not a release.
+
+Runtime verification aid:
+- Added tests/phase_2_20_3_runtime.spec.luau with 13 deterministic assertions. This harness is provided for Studio/Luau execution and has not been run in this environment.

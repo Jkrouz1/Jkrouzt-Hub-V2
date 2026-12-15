@@ -1,0 +1,32 @@
+Jkrouzt Hub V2 — Phase 2.20.5 (MISC AND TOOL UTILITIES IMPLEMENTED; RUNTIME VERIFICATION PENDING)
+
+Target baseline: V2.23.4 Phase 2.20.4 Shared Reach WIP, retaining the confirmed Phase 2.20.1 and 2.20.2 integrations and the hardened Phase 2.20.3 lifecycle foundation.
+Scope: add a universal Misc Tool Utilities surface without duplicating existing Admin Tool inspection/property commands.
+
+Source audit:
+- Existing Admin commands already provide toolinfo, reach/resetreach, toolhandle, toolgrip, resettool, and toolsearch.
+- No shared universal inventory controller or saved Tool setup workflow existed in the inspected 2.20.4 baseline.
+- Roblox Humanoid:EquipTool equips one Tool at a time; subsequent equip calls unequip the previous Tool.
+
+Implemented:
+- Added Core/ToolUtilities as the shared controller for inventory enumeration, exact-name lookup, equip, activation, best-effort bulk activation, and sequential activation.
+- Added Features/Universal/ToolUtilities under the Misc category and registered it in Games/Universal.luau.
+- Added inventory refresh, selected Tool dropdown, Equip Selected, and Activate Selected controls.
+- Added confirmed best-effort Activate All. Calls are capped at 20; unequipped Tools may ignore activation, and Tool scripts/server validation decide whether actions succeed.
+- Added sequential inventory and saved-setup activation. Each item is equipped and activated with a configurable 100–5000 ms interval; the previously equipped Tool is restored if still available.
+- Added cancellation for an active sequence.
+- Added named save/load Tool setups using persistence-safe keyed settings records, capped at 20 Tool names per setup.
+- Equip All intentionally reports Roblox's one-equipped-Tool limitation instead of making a false success claim.
+- Uses standard Humanoid:EquipTool and Tool:Activate only. No direct remote calls, cooldown edits, input spoofing, or server-validation bypasses.
+- Existing Admin toolinfo/toolhandle/toolgrip/resettool implementations were not rewritten.
+
+Validation:
+- tests/phase_2_20_5_static.py: PASS (23 assertions).
+- tests/phase_2_20_4_static.py: PASS (15 regression assertions).
+- tests/phase_2_20_3_static.py: PASS (22 regression assertions).
+- bash build.sh: PASS.
+- bash build.sh --check: PASS.
+- tests/phase_2_20_5_runtime.spec.luau: added with 13 assertions; NOT RUN because no Luau CLI/runtime is installed in this environment.
+- Live Roblox/Studio/executor inventory and UI behavior: NOT TESTED.
+
+Status: implementation and static integration complete; runtime verification pending. WIP only; not a release.
