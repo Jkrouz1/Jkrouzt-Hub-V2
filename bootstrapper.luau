@@ -5,6 +5,7 @@ Modules["Environment"] = function(ctx)
 local require = ctx.Require
 -- Bootstrapper environment adapter. All executor-specific APIs are probed, never assumed.
 local Environment = {}
+Environment.__index = Environment
 local function globalValue(name)
     local ok, value = pcall(function() return getfenv(0)[name] end)
     return ok and value or nil
@@ -66,7 +67,7 @@ function Environment.new(overrides)
         folderCheck = type(self.isfolder) == "function",
     }
     self.capabilities.installation = self.capabilities.read and self.capabilities.write
-    return self
+    return setmetatable(self, Environment)
 end
 function Environment:ensureFolder(path)
     if type(self.makefolder) ~= "function" then return false, "makefolder unavailable" end
