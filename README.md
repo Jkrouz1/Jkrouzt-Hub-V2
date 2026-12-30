@@ -12,7 +12,7 @@ The standalone **Bootstrapper** is versioned independently from the Hub runtime.
 After the `bootstrapper-v5.6.0` and `hub-v2.24.5` tags have been published, run:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Jkrouz1/Jkrouzt-Hub-V2/refs/tags/bootstrapper-v5.6.0/bootstrapper.luau"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Jkrouz1/Jkrouzt-Hub-V2/refs/tags/bootstrapper-v5.6.0/initialize.luau"))()
 ```
 
 Bootstrapper checks the release manifest, detects an existing installation, downloads the managed runtime payload, verifies byte sizes and SHA-256 digests, stages files, and commits the installation. Updates preserve user settings and plugins because those paths are not part of the managed release payload. Interrupted commits are recovered from a transaction journal on the next launch. A safe live installation requires HTTP, filesystem read/write, folder creation/checking, SHA-256, and file-delete capabilities; unsupported environments are rejected instead of running a preview.
