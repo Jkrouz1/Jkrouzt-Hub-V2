@@ -1,29 +1,56 @@
 # Jkrouzt Hub V2
 
 **Current version:** 2.24.5  
-**Project:** [Jkrouzt-Hub-V2](https://github.com/Jkrouz1/Jkrouzt-Hub-V2)
+**Project:** [Jkrouzt-Hub-V2](https://github.com/Jkrouz1/Jkrouzt-Hub-V2)  
+**Distribution:** GitHub Releases — manual workspace installation
 
-Jkrouzt Hub V2 is a static, flexible Roblox client-side project, continuation of the Version 1. Its source modules and generated bundle are hosted in this repository; there is no community Discord server.
+Jkrouzt Hub V2 is a static, flexible Roblox client-side project and the continuation of Version 1. Its source modules, generated bundle, and release archives are maintained in this repository. There is no community Discord server.
 
 ## Download and launch
 
-The standalone **Bootstrapper** is versioned independently from the Hub runtime. The product remains **Jkrouzt Hub V2**; the Bootstrapper release is **5.6.0**, and the installed Hub runtime remains **2.24.5**.
+The official distribution method is downloading the complete runtime archive from GitHub Releases and extracting it into the executor workspace.
 
-After the `bootstrapper-v5.6.0` and `hub-v2.24.5` tags have been published, run:
+### Manual installation
+
+1. Open the [GitHub Releases page](https://github.com/Jkrouz1/Jkrouzt-Hub-V2/releases).
+2. Download the runtime archive matching the version you want, for example `Jkrouzt-Hub-V2-v2.24.5.zip`.
+3. Extract the archive into your Delta Workspace directory.
+4. Confirm that the extracted folder is named `Jkrouzt`.
+5. Execute the local loader:
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Jkrouz1/Jkrouzt-Hub-V2/refs/tags/bootstrapper-v5.6.0/bootstrapper.luau"))()
+loadstring(readfile("Jkrouzt/loader.luau"))()
 ```
 
-Bootstrapper checks the release manifest, detects an existing installation, downloads the managed runtime payload, verifies byte sizes and SHA-256 digests, stages files, and commits the installation. Updates preserve user settings and plugins because those paths are not part of the managed release payload. Interrupted commits are recovered from a transaction journal on the next launch. A safe live installation requires HTTP, filesystem read/write, folder creation/checking, SHA-256, and file-delete capabilities; unsupported environments are rejected instead of running a preview.
+The archive contains the modular runtime, its assets, configuration, and plugin directory. The loader reads the modules and packaged assets from the local workspace. No Bootstrapper installation or runtime module download is required.
 
-For manual/local launch after installation, run:
+### Alternative bundle launch
+
+The generated standalone bundle is also included in the runtime archive. It can be launched with:
 
 ```lua
 loadstring(readfile("Jkrouzt/Jkrouzt.bundle.luau"))()
 ```
 
-The older `bootstrap.luau` / `loader.luau` source-loader path remains available for development and compatibility; it is not the installer/updater.
+The modular source tree is the primary runtime source of truth. The bundle is a generated compatibility alternative.
+
+### Bootstrapper status
+
+Bootstrapper V5.6.0 is deprecated as the primary distribution and installation method. Its source, historical release, and existing version tag are retained for project history and compatibility. Critical maintenance fixes may still be applied, but new runtime distribution uses GitHub Releases and manual extraction.
+
+The product name remains **Jkrouzt Hub V2**. Bootstrapper is not a replacement product name.
+
+## Release tags
+
+The repository uses separate tags for the Hub runtime and the legacy Bootstrapper:
+
+| Tag | Purpose | Status |
+|---|---|---|
+| `hub-v2.24.5` | Jkrouzt Hub V2 runtime release | Current runtime baseline |
+| `bootstrapper-v5.6.0` | Standalone Bootstrapper V5.6.0 | Deprecated |
+
+The runtime and Bootstrapper versions are independent. The runtime release tag identifies the source corresponding to the downloadable runtime archive. The Bootstrapper tag is retained and should not be moved or deleted as part of the distribution change.
 
 ## Aimbot integration (V5.1.0 engine, M7 controls retained)
 
@@ -54,11 +81,56 @@ The references also contain arbitrary remote deletion of player characters/limbs
 
 ## Game registration
 
-Game packs are loaded by Roblox **Universe ID** and gate controls by PlaceId. Break In (Story): UniverseId `1318971886`, gameplay PlaceId `4620170611`. Break In 2: UniverseId `4807308814`, gameplay PlaceId `13864667823`, lobby PlaceIds `13864661000` and `14775231477`. The Intruder: UniverseId `3109731140`, PlaceId `8073154099`. Blocks n' Props: UniverseId `905198065`, PlaceId `2537430692`.
+Game packs are loaded by Roblox **Universe ID** and gate controls by PlaceId.
 
-## Build
+| Experience | Universe ID | PlaceId |
+|---|---:|---|
+| Break In (Story) — gameplay | `1318971886` | `4620170611` |
+| Break In 2 — gameplay | `4807308814` | `13864667823` |
+| Break In 2 — lobby | `4807308814` | `13864661000`, `14775231477` |
+| The Intruder | `3109731140` | `8073154099` |
+| Blocks n' Props | `905198065` | `2537430692` |
 
-Run `bash build.sh` to regenerate `Jkrouzt.bundle.luau`; run `bash build.sh --check` to verify it matches the source tree. Run `bash Bootstrapper/build.sh` to regenerate the standalone `bootstrapper.luau`; run `python3 Bootstrapper/generate_manifest.py --tag hub-v2.24.5` after the release contents are frozen.
+## Build and validation
+
+### Runtime bundle
+
+Run `bash build.sh` to regenerate `Jkrouzt.bundle.luau`. Run `bash build.sh --check` to verify that it matches the source tree.
+
+### Runtime release archive
+
+The runtime release archive should contain a top-level `Jkrouzt/` directory with:
+
+- `loader.luau`
+- `Jkrouzt.bundle.luau`
+- `Config/`, `Core/`, `Features/`, `Games/`, `UI/`, and `Admin/`
+- `Assets/`
+- `Plugins/`
+
+Do not include the Bootstrapper implementation or Bootstrapper-only assets in the runtime archive. Keep the Bootstrapper source in the repository for historical compatibility and critical maintenance.
+
+The release archive should be named using the runtime version, for example:
+
+```text
+Jkrouzt-Hub-V2-v2.24.5.zip
+```
+
+Validate the archive before publishing:
+
+```bash
+unzip -t Jkrouzt-Hub-V2-v2.24.5.zip
+```
+
+### Deprecated Bootstrapper build
+
+The following commands are retained for Bootstrapper maintenance only:
+
+```bash
+bash Bootstrapper/build.sh
+python3 Bootstrapper/generate_manifest.py --tag hub-v2.24.5
+```
+
+Do not treat Bootstrapper build or manifest generation as part of the normal runtime release workflow.
 
 ## Runtime notes
 
@@ -79,11 +151,10 @@ No Luau compiler/parser or live Roblox/Delta runtime was available for this buil
 ## Client diagnostics
 
 Settings → Security includes an on-demand Game Risk Check, also available from the Home quick actions. It summarizes current place identity, Hub feature availability, source-review mode, and weak keyword signals from up to 500 existing client log entries. It is read-only and does not upload the report. It cannot observe local kick calls, remote-to-LocalScript causality, server anti-cheat, or server moderation; a clean report is not a safety guarantee. See `SECURITY.md` for scope and limitations.
+
 ## Advanced navigation sections
 
 Console, System diagnostics, Controls Lab, and the Controls gallery are engineering-oriented pages. They are hidden from the navigation by default and are only listed in Settings > Tabs & Sections after the user enables **Advanced visibility controls**. Enabling advanced mode does not automatically show those pages: each page remains hidden until explicitly shown. Turning advanced mode off hides the pages again while preserving each page's individual visibility preference. The Misc section is also hidden by default, but remains available directly in Settings > Tabs & Sections without requiring Advanced visibility controls. Home and Settings remain pinned and cannot be hidden.
-
-
 
 ## M1–M2 implementation details
 
@@ -94,22 +165,23 @@ Grip customization includes bounded XYZ and RX/RY/RZ editing, per-instance origi
 Roblox normally equips one Tool per Humanoid; Equip All is sequential. Tool activation is a local API request, not proof of a server-side gameplay effect. Persistent Grip applies only to the same live Tool instance and does not survive instance replacement, destruction, rejoin, or server reset. The live-instance Fun Tool Works and temporary Tool Vault are implemented as M4 and M5. See `M1-IMPLEMENTATION-REPORT.md`, `M1-VALIDATION.md`, `M1-STATUS.txt`, and `M2-IMPLEMENTATION-REPORT.md` / `M2-VALIDATION.md`. Source implementation is complete; Roblox runtime verification is pending.
 
 ## Misc Tool System — M4 Fun Tool Works
+
 - Tool Orbit, Following Trail, and Tool Pets use actual Tool instances rather than cloned Handles.
 - Direct-child Backpack and Workspace Tools with a single BasePart Handle are supported. Backpack Tools are temporarily moved into Workspace for the local effect and restored on Stop when safe.
 - Equipped Tools, multi-part assemblies, and nested Workspace-folder Tools are excluded. Stop All restores captured transforms, physics flags, velocities, and original parent when possible.
 - Effects are local presentation only; server/game scripts may override or undo client-side changes. No replication or gameplay effect is guaranteed.
 - See `M4-IMPLEMENTATION-REPORT.md`, `M4-VALIDATION.md`, and `M4-STATUS.txt`. The Roblox Studio client runtime specification is included but has not been executed.
 
-
 ## Misc Tool System — M5 Temporary Tool Vault
+
 - The Vault stores the same locally owned Tool instances in a temporary Folder under LocalPlayer and registers that Folder with the shared Tool Registry.
 - Store selected/all owned, restore selected/all, and remove from Vault (restore to Backpack) are available in Misc → Tool Utilities. Capacity is 20 total records; unavailable records can be cleared without touching surviving Tools.
 - Original parent/location are tracked per instance. Failed storage/restoration, destroyed Tools, external parent changes, and unknown Folder children are reported; the Vault Folder is preserved if teardown cannot safely empty it.
 - This is session-only local storage, not DataStore or cross-game persistence. Server/game scripts may override local reparenting. The Roblox Studio runtime specification is included but has not been executed.
 - See `M5-IMPLEMENTATION-REPORT.md`, `M5-VALIDATION.md`, and `M5-STATUS.txt`.
 
-
 ## Misc Tool System — M6 Drop & Find Tools
+
 - Added `Core/ToolDropFind.luau` for selected/all eligible owned Tool drop requests, activate-then-drop, bounded batches, bounded drop/retrieve loops, and cancellation. Drop eligibility respects `Tool.CanBeDropped`; equipped Tools are normally unequipped through `Humanoid:UnequipTools()`.
 - A drop is implemented as a verified local parent request to Workspace. Results explicitly report `ServerConfirmed = false`; games/servers may reject, override, or undo the local change. This is not represented as a server-authoritative drop.
 - Find reuses the shared Tool Registry's bounded Workspace descendant scan and reports actual Tool instance ID, name, hierarchy path, distance when available, prompt status, and retrieval limitations.
@@ -119,8 +191,8 @@ Roblox normally equips one Tool per Humanoid; Equip All is sequential. Tool acti
 - Added M6 static and Roblox Studio client runtime specifications plus implementation/validation reports. Static checks and deterministic source build pass; runtime execution remains pending. Runtime version is 2.24.5; Roblox runtime verification remains pending.
 
 ## Gloss background (included in V2.24.5)
-Gloss is an additional selectable background style, separate from interface styles and independent of the existing Constellations, Space Dust, Star Fall, Wireframe, Topography, Mosaic, and Image effects. It uses a bounded pool of photographic-style soft-focus light orbs, with broad feathered halos, a range of sizes including small specks, and blue/cyan/teal accents with occasional warm-white highlights. Most lights animate gently while the remaining lights stay static. The shared EffectManager controls updates, visibility, reduced-motion behavior, performance degradation, and cleanup. A bundled transparent bokeh texture is used when local asset loading is available; a lightweight native GUI fallback is provided otherwise. Gloss settings are stored with custom-theme background animation settings and can be adjusted in Theme Editor. Roblox/executor runtime appearance and performance remain unverified until tested in the target client.
 
+Gloss is an additional selectable background style, separate from interface styles and independent of the existing Constellations, Space Dust, Star Fall, Wireframe, Topography, Mosaic, and Image effects. It uses a bounded pool of photographic-style soft-focus light orbs, with broad feathered halos, a range of sizes including small specks, and blue/cyan/teal accents with occasional warm-white highlights. Most lights animate gently while the remaining lights stay static. The shared EffectManager controls updates, visibility, reduced-motion behavior, performance degradation, and cleanup. A bundled transparent bokeh texture is used when local asset loading is available; a lightweight native GUI fallback is provided otherwise. Gloss settings are stored with custom-theme background animation settings and can be adjusted in Theme Editor. Roblox/executor runtime appearance and performance remain unverified until tested in the target client.
 
 ## Interface selector replacement (V2.24.5 M7)
 
