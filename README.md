@@ -19,7 +19,6 @@ The official distribution method is downloading the complete runtime archive fro
 5. Execute the local loader:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Jkrouz1/Jkrouzt-Hub-V2/refs/tags/bootstrapper-v5.6.0/bootstrapper.luau"))()
 loadstring(readfile("Jkrouzt/loader.luau"))()
 ```
 
