@@ -5,7 +5,6 @@ Modules["Environment"] = function(ctx)
 local require = ctx.Require
 -- Bootstrapper environment adapter. All executor-specific APIs are probed, never assumed.
 local Environment = {}
-Environment.__index = Environment
 local function globalValue(name)
     local ok, value = pcall(function() return getfenv(0)[name] end)
     return ok and value or nil
@@ -16,7 +15,7 @@ local function global(name)
 end
 function Environment.new(overrides)
     overrides = overrides or {}
-    local self = { raw = overrides }
+    local self = setmetatable({ raw = overrides }, { __index = Environment })
     local synLib = globalValue("syn")
     self.request = overrides.request or global("request") or global("http_request")
         or (type(synLib) == "table" and type(synLib.request) == "function" and synLib.request or nil)
@@ -67,7 +66,7 @@ function Environment.new(overrides)
         folderCheck = type(self.isfolder) == "function",
     }
     self.capabilities.installation = self.capabilities.read and self.capabilities.write
-    return setmetatable(self, Environment)
+    return self
 end
 function Environment:ensureFolder(path)
     if type(self.makefolder) ~= "function" then return false, "makefolder unavailable" end
@@ -109,30 +108,61 @@ return Environment
 end
 Modules["HttpClient"] = function(ctx)
 local require = ctx.Require
+-- HTTPS-only HTTP adapter. This adapter consumes complete response bodies;
+-- executor APIs used here do not expose a portable streaming interface.
 local HttpClient = {}
+
 function HttpClient.new(env, options)
-    return setmetatable({ env = env, timeout = (options and options.timeout) or 20 }, { __index = HttpClient })
+    options = options or {}
+    return setmetatable({
+        env = env,
+        timeout = tonumber(options.timeout) or 45,
+    }, { __index = HttpClient })
 end
+
 function HttpClient:get(url)
-    if type(url) ~= "string" or not url:match("^https://") then return nil, "only HTTPS URLs are allowed" end
+    if type(url) ~= "string" or not url:match("^https://") then
+        return nil, "only HTTPS URLs are allowed"
+    end
+
     if self.env.request then
-        local ok, response = pcall(self.env.request, { Url = url, Method = "GET", Timeout = self.timeout })
+        local ok, response = pcall(self.env.request, {
+            Url = url, Method = "GET", Timeout = self.timeout,
+        })
         if not ok then
-            ok, response = pcall(self.env.request, { Url = url, Method = "GET" })
+            return nil, "HTTP request failed: " .. tostring(response)
         end
-        if not ok then return nil, "HTTP request failed: " .. tostring(response) end
-        if type(response) ~= "table" then return nil, "HTTP adapter returned an invalid response" end
-        local status = tonumber(response.StatusCode or response.Status or response.status_code)
+        if type(response) ~= "table" then
+            return nil, "HTTP adapter returned an invalid response"
+        end
+
+        local status = tonumber(
+            response.StatusCode or response.Status or response.status_code
+        )
         local body = response.Body or response.body
-        if not status or status < 200 or status >= 300 then return nil, "HTTP status " .. tostring(status or "unknown") end
-        if type(body) ~= "string" then return nil, "HTTP response body is not a string" end
+
+        if not status then return nil, "HTTP response did not include a status code" end
+        if status < 200 or status >= 300 then
+            return nil, "HTTP status " .. tostring(status)
+        end
+        if type(body) ~= "string" then
+            return nil, "HTTP response body is not a string"
+        end
         return body
     end
-    local ok, body = pcall(self.env.httpGet, url)
-    if not ok then return nil, "HTTP GET failed: " .. tostring(body) end
-    if type(body) ~= "string" or #body == 0 then return nil, "HTTP GET returned an empty body" end
-    return body
+
+    if type(self.env.httpGet) == "function" then
+        local ok, body = pcall(self.env.httpGet, url)
+        if not ok then return nil, "HTTP GET failed: " .. tostring(body) end
+        if type(body) ~= "string" or #body == 0 then
+            return nil, "HTTP GET returned an empty body"
+        end
+        return body
+    end
+
+    return nil, "no supported HTTP transport"
 end
+
 return HttpClient
 
 end
@@ -209,24 +239,43 @@ return Integrity
 end
 Modules["Downloader"] = function(ctx)
 local require = ctx.Require
+-- Bounded-retry downloader. HTTP adapters currently return complete response bodies,
+-- so progress is per completed file (not streamed byte progress).
 local Downloader = {}
+
 function Downloader.new(http, env, options)
     options = options or {}
-    return setmetatable({ http = http, env = env, retries = options.retries or 2, backoff = options.backoff or 0.6 }, { __index = Downloader })
+    return setmetatable({
+        http = http,
+        env = env,
+        retries = math.max(0, tonumber(options.retries) or 3),
+        backoff = tonumber(options.backoff) or 0.75,
+    }, { __index = Downloader })
 end
+
 function Downloader:fetch(url, expectedBytes, progress, label)
-    local lastError
+    local lastError = "request not attempted"
     for attempt = 1, self.retries + 1 do
         local body, err = self.http:get(url)
-        if body and (expectedBytes == nil or #body == expectedBytes) then
-            if progress then progress(#body, expectedBytes or #body, label) end
-            return body
+        if type(body) == "string" then
+            if expectedBytes == nil or #body == expectedBytes then
+                if progress then pcall(progress, #body, expectedBytes or #body, label) end
+                return body
+            end
+            lastError = string.format(
+                "size mismatch: expected %s bytes, received %d",
+                tostring(expectedBytes), #body
+            )
+        else
+            lastError = tostring(err or "empty or invalid HTTP response")
         end
-        lastError = err or string.format("size mismatch: expected %s, received %d", tostring(expectedBytes), body and #body or 0)
-        if attempt <= self.retries then self.env.wait(self.backoff * attempt) end
+        if attempt <= self.retries then
+            self.env.wait(self.backoff * attempt)
+        end
     end
     return nil, lastError
 end
+
 return Downloader
 
 end
@@ -485,7 +534,7 @@ function Installer.new(options)
     local http = HttpClient.new(env, options.http)
     return setmetatable({ env = env, http = http, downloader = Downloader.new(http, env, options.download),
         releases = ReleaseManager.new(http, env, Manifest, { manifestUrl = options.manifestUrl, tag = options.tag, root = options.root }),
-        root = options.root or "Jkrouzt", busy = false, cancelled = false }, { __index = Installer })
+        root = options.root or "Jkrouzt", downloadOptions = options.download or {}, busy = false, cancelled = false }, { __index = Installer })
 end
 function Installer:check()
     local caps = self.env.capabilities
@@ -521,22 +570,158 @@ function Installer:run(mode, callback)
     if mode == "update" and not checked.installedVersion then return finish(false, "no existing installation; use install") end
     if mode == "update" and checked.state ~= "UpdateAvailable" then return finish(false, "installed version is already current or newer") end
     report(callback, "Downloading", 0, "Preparing release " .. checked.latestVersion)
-    local files, totalBytes, downloadedBytes = {}, 0, 0
-    for _, entry in ipairs(checked.manifest.files) do totalBytes = totalBytes + entry.bytes end
-    for index, entry in ipairs(checked.manifest.files) do
-        if self.cancelled then return finish(false, "operation cancelled before commit") end
-        local body, fetchErr = self.downloader:fetch(entry.url, entry.bytes, nil, entry.path)
-        if not body then
-            if entry.required ~= false then return finish(false, "download failed for " .. entry.path .. ": " .. tostring(fetchErr)) end
-        else
-            files[#files + 1] = { entry = entry, body = body }
-            downloadedBytes = downloadedBytes + #body
-        end
-        report(callback, "Downloading", totalBytes > 0 and downloadedBytes / totalBytes * 0.68 or index / #checked.manifest.files * 0.68,
-            string.format("Downloaded %d of %d files", index, #checked.manifest.files))
+
+    local files, totalBytes, completedBytes = {}, 0, 0
+    local queue = {}
+    local cacheRoot = "JkrouztBootstrap/cache/" .. checked.latestVersion
+    local cacheReady = self.env:ensureFolder("JkrouztBootstrap")
+    if cacheReady then cacheReady = self.env:ensureFolder("JkrouztBootstrap/cache") end
+    if cacheReady then cacheReady = self.env:ensureFolder(cacheRoot) end
+
+    for _, entry in ipairs(checked.manifest.files) do
+        totalBytes = totalBytes + entry.bytes
     end
+
+    local function validBody(body, entry)
+        local valid, verifyErr = Integrity.verify(
+            self.env, body, entry.bytes, entry.sha256
+        )
+        return valid, verifyErr
+    end
+
+    -- First reuse already-installed files. This is what makes a workspace that
+    -- already contains the exact release payload fast instead of re-downloading it.
+    for _, entry in ipairs(checked.manifest.files) do
+        if self.cancelled then
+            return finish(false, "operation cancelled; verified files retained")
+        end
+
+        local installedPath = self.root .. "/" .. entry.path
+        local localBody
+        if self.env:exists(installedPath) then
+            localBody = self.env:read(installedPath)
+        end
+
+        if localBody then
+            local valid = validBody(localBody, entry)
+            if valid then
+                -- Already-installed bytes are already in their final location.
+                -- Do not stage or rewrite them; this avoids two large filesystem
+                -- writes for every unchanged file during a repair/fresh bootstrap.
+                completedBytes = completedBytes + #localBody
+                report(callback, "Downloading",
+                    totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0.68,
+                    "Already present and verified: " .. entry.path)
+            else
+                queue[#queue + 1] = entry
+            end
+        else
+            queue[#queue + 1] = entry
+        end
+    end
+
+    -- Reuse verified cache entries before issuing network requests.
+    local pending = {}
+    for _, entry in ipairs(queue) do
+        local cachePath = cacheRoot .. "/" .. entry.sha256 .. ".bin"
+        local cached
+        if cacheReady and self.env:exists(cachePath) then
+            cached = self.env:read(cachePath)
+        end
+        if cached then
+            local valid = validBody(cached, entry)
+            if valid then
+                files[#files + 1] = { entry = entry, body = cached, source = "cache" }
+                completedBytes = completedBytes + #cached
+                report(callback, "Downloading",
+                    totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0.68,
+                    "Reused verified cached file: " .. entry.path)
+            else
+                self.env:remove(cachePath)
+                pending[#pending + 1] = entry
+            end
+        else
+            pending[#pending + 1] = entry
+        end
+    end
+
+    -- Bounded worker pool. Executor request() calls are synchronous, but separate
+    -- task workers allow up to N independent files to transfer concurrently.
+    local concurrency = math.max(1, math.min(4,
+        tonumber(self.downloadOptions and self.downloadOptions.concurrency) or 3))
+    local nextIndex, active, failed = 1, 0, nil
+    local function worker()
+        while true do
+            if self.cancelled or failed then return end
+            local index = nextIndex
+            nextIndex = nextIndex + 1
+            local entry = pending[index]
+            if not entry then return end
+
+            local body, fetchErr = self.downloader:fetch(
+                entry.url, entry.bytes, nil, entry.path
+            )
+            if body then
+                local valid, verifyErr = validBody(body, entry)
+                if not valid then
+                    body = nil
+                    fetchErr = verifyErr
+                end
+            end
+
+            if body then
+                local cachePath = cacheRoot .. "/" .. entry.sha256 .. ".bin"
+                if cacheReady then
+                    local cacheOk, cacheErr = self.env:write(cachePath, body)
+                    if not cacheOk then
+                        report(callback, "Downloading",
+                            totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0,
+                            "Cache unavailable for " .. entry.path .. ": " .. tostring(cacheErr))
+                    end
+                end
+                table.insert(files, { entry = entry, body = body, source = "network" })
+                completedBytes = completedBytes + #body
+                report(callback, "Downloading",
+                    totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0.68,
+                    "Downloaded and verified: " .. entry.path)
+            elseif entry.required ~= false then
+                failed = "download failed for " .. entry.path .. ": " .. tostring(fetchErr)
+                return
+            else
+                report(callback, "Downloading",
+                    totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0,
+                    "Optional file unavailable: " .. entry.path)
+            end
+        end
+    end
+
+    local workerCount = math.min(concurrency, #pending)
+    for _ = 1, workerCount do
+        active = active + 1
+        self.env.spawn(function()
+            local ok, workerErr = pcall(worker)
+            if not ok and not failed then failed = tostring(workerErr) end
+            active = active - 1
+        end)
+    end
+
+    while active > 0 do
+        if self.cancelled then
+            -- Workers stop before claiming another file; in-flight HTTP calls
+            -- finish according to the executor's request timeout.
+        end
+        self.env.wait(0.1)
+    end
+
+    if self.cancelled then
+        return finish(false, "operation cancelled; verified local and cached files retained")
+    end
+    if failed then return finish(false, failed) end
+
+    table.sort(files, function(a, b) return a.entry.path < b.entry.path end)
     if self.cancelled then return finish(false, "operation cancelled before staging") end
-    report(callback, "Verifying", 0.72, "Verifying release payload")
+    report(callback, "Verifying", 0.72,
+        #files == 0 and "All release files already exist and are verified" or "Verifying changed release payload")
     for index, item in ipairs(files) do
         local verified, verifyErr = Integrity.verify(self.env, item.body, item.entry.bytes, item.entry.sha256)
         if not verified then return finish(false, item.entry.path .. " verification failed: " .. tostring(verifyErr)) end
@@ -545,7 +730,8 @@ function Installer:run(mode, callback)
     local transaction = Transaction.new(self.env, self.root)
     local begun, beginErr = transaction:begin()
     if not begun then return finish(false, beginErr) end
-    report(callback, "Staging", 0.86, "Staging verified files")
+    report(callback, "Staging", 0.86,
+        #files == 0 and "No payload writes needed; recording installation" or "Staging changed verified files")
     for index, item in ipairs(files) do
         if self.cancelled then return finish(false, "operation cancelled before commit") end
         local staged, stageErr = transaction:stageFile(item.entry.path, item.body)
@@ -2939,6 +3125,55 @@ local RELEASE_TAG = "hub-v2.24.5"
 local RELEASE_MANIFEST_URL = "https://raw.githubusercontent.com/Jkrouz1/Jkrouzt-Hub-V2/refs/tags/" .. RELEASE_TAG .. "/release-manifest.json"
 local installer = Installer.new({ manifestUrl = RELEASE_MANIFEST_URL, tag = RELEASE_TAG, root = "Jkrouzt" })
 
+local launchAfterClose = false
+local launchQueued = false
+
+local function launchInstalledHub()
+    local loaderPath = "Jkrouzt/loader.luau"
+
+    if type(isfile) == "function" then
+        local ok, exists = pcall(isfile, loaderPath)
+        if not ok or not exists then
+            warn("[Jkrouzt Bootstrapper] Installed loader is missing: " .. loaderPath)
+            return false
+        end
+    end
+
+    if type(readfile) ~= "function" then
+        warn("[Jkrouzt Bootstrapper] readfile is unavailable; cannot launch installed Hub.")
+        return false
+    end
+    if type(loadstring) ~= "function" then
+        warn("[Jkrouzt Bootstrapper] loadstring is unavailable; cannot launch installed Hub.")
+        return false
+    end
+
+    local readOk, source = pcall(readfile, loaderPath)
+    if not readOk or type(source) ~= "string" or #source == 0 then
+        warn("[Jkrouzt Bootstrapper] Could not read installed loader: " .. tostring(source))
+        return false
+    end
+
+    local compileOk, chunk, compileErr = pcall(loadstring, source, "=Jkrouzt/loader.luau")
+    if not compileOk or type(chunk) ~= "function" then
+        warn("[Jkrouzt Bootstrapper] Installed loader compilation failed: " .. tostring(compileErr or chunk))
+        return false
+    end
+
+    local runOk, runtime = pcall(chunk)
+    if not runOk then
+        warn("[Jkrouzt Bootstrapper] Installed Hub launch failed: " .. tostring(runtime))
+        return false
+    end
+    if runtime == nil then
+        warn("[Jkrouzt Bootstrapper] Loader returned no runtime; inspect the Hub startup logs.")
+        return false
+    end
+
+    print("[Jkrouzt Bootstrapper] Installed Hub launch requested successfully.")
+    return true
+end
+
 local function execute(kind, controller, token)
     controller:SpawnProtected("Installation", function()
         local ok, err = installer:run(kind, function(state, fraction, message)
@@ -2952,6 +3187,7 @@ local function execute(kind, controller, token)
         if not controller:IsOperationCurrent(token) then return end
         if ok then
             controller:FinishOperation(true, kind .. " completed")
+            launchAfterClose = true
             controller:CompleteInstall(installer.releases:getInstalledVersion() or "2.24.5")
         else
             controller:FinishOperation(false, err or "operation failed")
@@ -3006,7 +3242,23 @@ local ui = GUI({
 })
 ui.OnInstallRequested = function(controller, token) execute("install", controller, token) end
 ui.OnUpdateRequested = function(controller, token) execute("update", controller, token) end
-ui.OnClose = function() installer:cancel() end
+ui.OnClose = function()
+    installer:cancel()
+
+    if launchAfterClose and not launchQueued then
+        launchQueued = true
+        -- GUI invokes OnClose before destroying itself. Defer Hub startup so the
+        -- Bootstrapper can finish its close animation and release its interface.
+        local schedule = task and (task.defer or task.spawn)
+        if type(schedule) == "function" then
+            schedule(function()
+                launchInstalledHub()
+            end)
+        else
+            warn("[Jkrouzt Bootstrapper] Task scheduler unavailable; Hub was not auto-launched.")
+        end
+    end
+end
 
 if not status then
     ui:ReportError("Release check failed", checkError or "Unable to retrieve the release manifest.", retryReleaseCheck, false)

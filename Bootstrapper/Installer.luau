@@ -15,7 +15,7 @@ function Installer.new(options)
     local http = HttpClient.new(env, options.http)
     return setmetatable({ env = env, http = http, downloader = Downloader.new(http, env, options.download),
         releases = ReleaseManager.new(http, env, Manifest, { manifestUrl = options.manifestUrl, tag = options.tag, root = options.root }),
-        root = options.root or "Jkrouzt", busy = false, cancelled = false }, { __index = Installer })
+        root = options.root or "Jkrouzt", downloadOptions = options.download or {}, busy = false, cancelled = false }, { __index = Installer })
 end
 function Installer:check()
     local caps = self.env.capabilities
@@ -51,22 +51,158 @@ function Installer:run(mode, callback)
     if mode == "update" and not checked.installedVersion then return finish(false, "no existing installation; use install") end
     if mode == "update" and checked.state ~= "UpdateAvailable" then return finish(false, "installed version is already current or newer") end
     report(callback, "Downloading", 0, "Preparing release " .. checked.latestVersion)
-    local files, totalBytes, downloadedBytes = {}, 0, 0
-    for _, entry in ipairs(checked.manifest.files) do totalBytes = totalBytes + entry.bytes end
-    for index, entry in ipairs(checked.manifest.files) do
-        if self.cancelled then return finish(false, "operation cancelled before commit") end
-        local body, fetchErr = self.downloader:fetch(entry.url, entry.bytes, nil, entry.path)
-        if not body then
-            if entry.required ~= false then return finish(false, "download failed for " .. entry.path .. ": " .. tostring(fetchErr)) end
-        else
-            files[#files + 1] = { entry = entry, body = body }
-            downloadedBytes = downloadedBytes + #body
-        end
-        report(callback, "Downloading", totalBytes > 0 and downloadedBytes / totalBytes * 0.68 or index / #checked.manifest.files * 0.68,
-            string.format("Downloaded %d of %d files", index, #checked.manifest.files))
+
+    local files, totalBytes, completedBytes = {}, 0, 0
+    local queue = {}
+    local cacheRoot = "JkrouztBootstrap/cache/" .. checked.latestVersion
+    local cacheReady = self.env:ensureFolder("JkrouztBootstrap")
+    if cacheReady then cacheReady = self.env:ensureFolder("JkrouztBootstrap/cache") end
+    if cacheReady then cacheReady = self.env:ensureFolder(cacheRoot) end
+
+    for _, entry in ipairs(checked.manifest.files) do
+        totalBytes = totalBytes + entry.bytes
     end
+
+    local function validBody(body, entry)
+        local valid, verifyErr = Integrity.verify(
+            self.env, body, entry.bytes, entry.sha256
+        )
+        return valid, verifyErr
+    end
+
+    -- First reuse already-installed files. This is what makes a workspace that
+    -- already contains the exact release payload fast instead of re-downloading it.
+    for _, entry in ipairs(checked.manifest.files) do
+        if self.cancelled then
+            return finish(false, "operation cancelled; verified files retained")
+        end
+
+        local installedPath = self.root .. "/" .. entry.path
+        local localBody
+        if self.env:exists(installedPath) then
+            localBody = self.env:read(installedPath)
+        end
+
+        if localBody then
+            local valid = validBody(localBody, entry)
+            if valid then
+                -- Already-installed bytes are already in their final location.
+                -- Do not stage or rewrite them; this avoids two large filesystem
+                -- writes for every unchanged file during a repair/fresh bootstrap.
+                completedBytes = completedBytes + #localBody
+                report(callback, "Downloading",
+                    totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0.68,
+                    "Already present and verified: " .. entry.path)
+            else
+                queue[#queue + 1] = entry
+            end
+        else
+            queue[#queue + 1] = entry
+        end
+    end
+
+    -- Reuse verified cache entries before issuing network requests.
+    local pending = {}
+    for _, entry in ipairs(queue) do
+        local cachePath = cacheRoot .. "/" .. entry.sha256 .. ".bin"
+        local cached
+        if cacheReady and self.env:exists(cachePath) then
+            cached = self.env:read(cachePath)
+        end
+        if cached then
+            local valid = validBody(cached, entry)
+            if valid then
+                files[#files + 1] = { entry = entry, body = cached, source = "cache" }
+                completedBytes = completedBytes + #cached
+                report(callback, "Downloading",
+                    totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0.68,
+                    "Reused verified cached file: " .. entry.path)
+            else
+                self.env:remove(cachePath)
+                pending[#pending + 1] = entry
+            end
+        else
+            pending[#pending + 1] = entry
+        end
+    end
+
+    -- Bounded worker pool. Executor request() calls are synchronous, but separate
+    -- task workers allow up to N independent files to transfer concurrently.
+    local concurrency = math.max(1, math.min(4,
+        tonumber(self.downloadOptions and self.downloadOptions.concurrency) or 3))
+    local nextIndex, active, failed = 1, 0, nil
+    local function worker()
+        while true do
+            if self.cancelled or failed then return end
+            local index = nextIndex
+            nextIndex = nextIndex + 1
+            local entry = pending[index]
+            if not entry then return end
+
+            local body, fetchErr = self.downloader:fetch(
+                entry.url, entry.bytes, nil, entry.path
+            )
+            if body then
+                local valid, verifyErr = validBody(body, entry)
+                if not valid then
+                    body = nil
+                    fetchErr = verifyErr
+                end
+            end
+
+            if body then
+                local cachePath = cacheRoot .. "/" .. entry.sha256 .. ".bin"
+                if cacheReady then
+                    local cacheOk, cacheErr = self.env:write(cachePath, body)
+                    if not cacheOk then
+                        report(callback, "Downloading",
+                            totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0,
+                            "Cache unavailable for " .. entry.path .. ": " .. tostring(cacheErr))
+                    end
+                end
+                table.insert(files, { entry = entry, body = body, source = "network" })
+                completedBytes = completedBytes + #body
+                report(callback, "Downloading",
+                    totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0.68,
+                    "Downloaded and verified: " .. entry.path)
+            elseif entry.required ~= false then
+                failed = "download failed for " .. entry.path .. ": " .. tostring(fetchErr)
+                return
+            else
+                report(callback, "Downloading",
+                    totalBytes > 0 and completedBytes / totalBytes * 0.68 or 0,
+                    "Optional file unavailable: " .. entry.path)
+            end
+        end
+    end
+
+    local workerCount = math.min(concurrency, #pending)
+    for _ = 1, workerCount do
+        active = active + 1
+        self.env.spawn(function()
+            local ok, workerErr = pcall(worker)
+            if not ok and not failed then failed = tostring(workerErr) end
+            active = active - 1
+        end)
+    end
+
+    while active > 0 do
+        if self.cancelled then
+            -- Workers stop before claiming another file; in-flight HTTP calls
+            -- finish according to the executor's request timeout.
+        end
+        self.env.wait(0.1)
+    end
+
+    if self.cancelled then
+        return finish(false, "operation cancelled; verified local and cached files retained")
+    end
+    if failed then return finish(false, failed) end
+
+    table.sort(files, function(a, b) return a.entry.path < b.entry.path end)
     if self.cancelled then return finish(false, "operation cancelled before staging") end
-    report(callback, "Verifying", 0.72, "Verifying release payload")
+    report(callback, "Verifying", 0.72,
+        #files == 0 and "All release files already exist and are verified" or "Verifying changed release payload")
     for index, item in ipairs(files) do
         local verified, verifyErr = Integrity.verify(self.env, item.body, item.entry.bytes, item.entry.sha256)
         if not verified then return finish(false, item.entry.path .. " verification failed: " .. tostring(verifyErr)) end
@@ -75,7 +211,8 @@ function Installer:run(mode, callback)
     local transaction = Transaction.new(self.env, self.root)
     local begun, beginErr = transaction:begin()
     if not begun then return finish(false, beginErr) end
-    report(callback, "Staging", 0.86, "Staging verified files")
+    report(callback, "Staging", 0.86,
+        #files == 0 and "No payload writes needed; recording installation" or "Staging changed verified files")
     for index, item in ipairs(files) do
         if self.cancelled then return finish(false, "operation cancelled before commit") end
         local staged, stageErr = transaction:stageFile(item.entry.path, item.body)

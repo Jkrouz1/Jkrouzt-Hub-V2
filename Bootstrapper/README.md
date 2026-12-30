@@ -46,3 +46,26 @@ The manifest generator must be run after the runtime bundle and managed assets a
 ## Compatibility and verification limits
 
 The static QA checks validate generated artifacts, manifest hashes and source contracts. They do not execute Luau or verify a live executor's HTTP response shape, SHA-256 encoding, filesystem permissions, task scheduling, or Roblox GUI behavior. The current build environment has no Luau compiler and no target Roblox executor. Device-side acceptance testing is still required before calling this a verified production release.
+
+
+## Download pipeline improvements
+
+- Existing managed files under `Jkrouzt/` are reused only when their exact byte length and SHA-256 match the pinned release manifest.
+- Complete verified downloads are cached under `JkrouztBootstrap/cache/<runtime-version>/<sha256>.bin` and reused on later attempts.
+- Up to three files are downloaded concurrently by default (bounded to a maximum of four). Set `options.download.concurrency` to tune this when constructing the installer.
+- Failed files are retried independently by `Downloader`; completed local/cache files are not downloaded again.
+- The current executor HTTP adapters return complete response bodies. Progress is therefore updated when each file completes, not continuously per byte. HTTP Range/partial-file resume is not claimed or implemented.
+- A cancellation stops workers from claiming additional files; an in-flight synchronous executor HTTP request may run until its request timeout.
+
+## Internal test notes
+
+The generated standalone `bootstrapper.luau` was rebuilt after the downloader changes. Static source checks passed. This environment does not include a Luau interpreter or a Delta executor, so runtime concurrency, executor request behavior, and filesystem persistence must still be tested on-device.
+
+
+## Transaction write optimization
+
+- A managed file already present at its final installation path is reused only after exact byte-count and SHA-256 verification.
+- Verified installed files are no longer copied into staging and then rewritten to the same destination.
+- Only missing or mismatched files are downloaded/reused from cache and passed through the transaction.
+- If every managed payload file already matches, the transaction only writes the small installation metadata record.
+- Existing changed files still use the backup/stage/commit/rollback path; transaction safety is retained for files that actually need replacement.

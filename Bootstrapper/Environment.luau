@@ -1,6 +1,5 @@
 -- Bootstrapper environment adapter. All executor-specific APIs are probed, never assumed.
 local Environment = {}
-Environment.__index = Environment
 local function globalValue(name)
     local ok, value = pcall(function() return getfenv(0)[name] end)
     return ok and value or nil
@@ -11,7 +10,7 @@ local function global(name)
 end
 function Environment.new(overrides)
     overrides = overrides or {}
-    local self = { raw = overrides }
+    local self = setmetatable({ raw = overrides }, { __index = Environment })
     local synLib = globalValue("syn")
     self.request = overrides.request or global("request") or global("http_request")
         or (type(synLib) == "table" and type(synLib.request) == "function" and synLib.request or nil)
@@ -62,7 +61,7 @@ function Environment.new(overrides)
         folderCheck = type(self.isfolder) == "function",
     }
     self.capabilities.installation = self.capabilities.read and self.capabilities.write
-    return setmetatable(self, Environment)
+    return self
 end
 function Environment:ensureFolder(path)
     if type(self.makefolder) ~= "function" then return false, "makefolder unavailable" end
